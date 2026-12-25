@@ -1,0 +1,339 @@
+/* Couleurs : voir theme.css (Thème 02 — Bleu pétrole). */
+:root {
+  --sans: 'Inter Variable', 'Noto Sans Arabic Variable', sans-serif;
+}
+html[lang='ar'] {
+  --sans: 'Noto Sans Arabic Variable', 'Inter Variable', sans-serif;
+}
+html body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--sans);
+}
+body .command-shell .app-sidebar,
+html[data-theme='light'] .command-shell .app-sidebar {
+  background: linear-gradient(170deg, var(--theme-sidebar-from), var(--theme-sidebar-to)) !important;
+  box-shadow: none !important;
+  border-inline-end: 1px solid var(--theme-sidebar-border);
+}
+.command-shell .app-sidebar .brand-hero {
+  flex-direction: row !important;
+  padding: 16px 12px !important;
+  gap: 11px !important;
+  border-color: var(--theme-sidebar-border) !important;
+}
+.command-shell .brand-hero iframe {
+  width: 46px !important;
+  height: 54px !important;
+  filter: none !important;
+  animation: none;
+}
+.unit-name {
+  display: grid;
+  text-align: start;
+  line-height: 1.5;
+}
+.unit-name span {
+  font-size: 11px;
+  color: var(--theme-secondary-light);
+}
+.unit-name strong {
+  font-size: 13px;
+  font-weight: 730;
+}
+.unit-name small {
+  color: var(--theme-sidebar-muted);
+  font-size: 10px;
+}
+.command-shell .app-sidebar .app-nav-label {
+  color: var(--theme-sidebar-muted) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.1em !important;
+  padding-block: 7px !important;
+}
+.command-shell .app-nav {
+  scrollbar-width: thin;
+  scrollbar-color: var(--theme-sidebar-border) transparent;
+  padding: 9px 11px !important;
+}
+.command-shell .app-nav-link {
+  font-size: 12.5px !important;
+  font-weight: 540 !important;
+  min-height: 37px;
+  padding: 8px 10px !important;
+  border: 0 !important;
+  color: var(--theme-sidebar-text) !important;
+  margin-bottom: 2px !important;
+}
+.command-shell .app-nav-link[aria-current='page'] {
+  background: var(--theme-sidebar-active) !important;
+  color: var(--theme-on-primary) !important;
+  box-shadow: inset 0 0 0 1px var(--theme-sidebar-border) !important;
+}
+.command-shell .app-nav-link[aria-current='page'] svg {
+  color: inherit !important;
+}
+.command-shell .app-nav-section {
+  margin-bottom: 6px !important;
+}
+.command-shell .app-header {
+  background: var(--bg) !important;
+  min-height: 65px;
+  padding: 12px 22px !important;
+}
+.command-shell .header-controls {
+  flex: 0 1 auto;
+  gap: 9px;
+  justify-content: flex-end;
+}
+.command-shell .module-title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--signal);
+  margin-inline-end: auto;
+}
+.module-title h1 {
+  font: 700 18px/1.4 var(--sans);
+  margin: 0;
+  color: var(--text-h);
+  letter-spacing: -0.03em;
+}
+.command-shell .header-user-chip {
+  color: var(--signal) !important;
+  border-color: var(--border) !important;
+  background: var(--card) !important;
+}
+.exit-session {
+  display: grid;
+  place-items: center;
+  border: 0;
+  color: var(--muted);
+  background: none;
+  cursor: pointer;
+  padding: 8px;
+}
+.command-shell .app-main {
+  padding: 16px 22px 24px !important;
+  max-width: 1920px;
+}
+.command-shell .title-band {
+  border-inline-start: 4px solid var(--section, var(--signal));
+  background: linear-gradient(110deg, var(--theme-primary-deep), var(--theme-primary)) !important;
+  border-radius: 14px;
+  box-shadow: none;
+  padding: 17px 21px;
+}
+.command-shell .title-band > svg {
+  color: var(--section, #77ebc8);
+}
+.title-band h1 {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+[data-route='/incendies'] {
+  --section: #ff9963;
+}
+[data-route='/catastrophes'] {
+  --section: #75c6ff;
+}
+[data-route='/equipes'] {
+  --section: #4edbb8;
+}
+[data-route='/interventions'] {
+  --section: #b9a1fa;
+}
+[data-route='/utilisateurs'] {
+  --section: #d9b780;
+}
+[data-route='/alertes'] {
+  --section: #ff8389;
+}
+[data-route='/rapports'] {
+  --section: #eecb84;
+}
+.command-shell .app-card {
+  box-shadow: none !important;
+  border-radius: 15px !important;
+}
+.command-shell .app-card table th {
+  font-size: 10.5px !important;
+  letter-spacing: 0.07em !important;
+  color: var(--muted) !important;
+}
+.command-shell .app-card table tr td:first-child {
+  font-weight: 650;
+}
+.command-shell .app-card table td button {
+  font-size: 11px !important;
+  margin: 2px;
+  border-radius: 8px !important;
+}
+.command-shell .module-tools {
+  background: var(--card);
+  border-radius: 13px;
+  padding: 12px;
+  border: 1px solid var(--border);
+}
+.command-shell .module-tools select {
+  border-radius: 9px !important;
+}
+.command-shell .dashboard-stat-card {
+  border-top: 2px solid var(--signal) !important;
+}
+.command-shell .intelligence .tabs {
+  gap: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 5px;
+  border-radius: 14px;
+  width: fit-content;
+}
+.command-shell .preferences section {
+  padding: 18px;
+}
+.command-shell .atlas {
+  height: calc(100dvh - 110px);
+}
+.command-shell .atlas.immersive {
+  height: 100dvh;
+}
+.command-shell .atlas-bar {
+  background: var(--theme-primary-deep);
+}
+.command-shell .atlas-bar > button[aria-pressed='true'] {
+  background: var(--theme-primary);
+  border-color: transparent;
+  color: white;
+}
+.access {
+  background:
+    radial-gradient(ellipse at 10% 80%, var(--theme-secondary-soft), transparent 48%), var(--bg) !important;
+}
+.access .login-card {
+  max-width: 990px !important;
+  border-radius: 22px !important;
+}
+.access .login-brand-panel {
+  background: linear-gradient(145deg, var(--theme-primary-deep), var(--theme-primary)) !important;
+  border: 0;
+}
+.access .login-form-panel > button {
+  background: var(--theme-primary) !important;
+}
+.access .login-form-panel input {
+  border-radius: 12px !important;
+}
+.access .login-brand-copy {
+  font-family: var(--sans) !important;
+  font-size: 15px !important;
+}
+@media (max-height: 810px) {
+  .command-shell .app-nav-link {
+    padding-block: 6px !important;
+    min-height: 32px;
+  }
+  .command-shell .app-nav-section {
+    margin-bottom: 2px !important;
+  }
+}
+@media (max-width: 900px) {
+  .command-shell .app-main {
+    padding: 12px !important;
+  }
+  .command-shell .app-header {
+    padding: 10px 12px !important;
+  }
+  .command-shell .nav-backdrop {
+    z-index: 250 !important;
+  }
+  .command-shell .app-sidebar {
+    z-index: 260 !important;
+  }
+}
+@media (max-width: 650px) {
+  .command-shell .module-title h1 {
+    font-size: 14px;
+  }
+  .command-shell .module-title svg {
+    display: none;
+  }
+  .command-shell .header-controls {
+    order: 0;
+  }
+  .command-shell .header-account .header-user-chip,
+  .command-shell .header-account .exit-session {
+    display: none !important;
+  }
+  .command-shell .app-header {
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+  }
+  .command-shell .header-language-button {
+    padding-inline: 6px !important;
+  }
+  .command-shell .module-title {
+    min-width: 0;
+  }
+  .module-title h1 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .command-shell .module-tools input {
+    min-width: 100% !important;
+  }
+  .command-shell .app-main {
+    padding: 9px !important;
+  }
+  .command-shell .title-band {
+    padding: 13px;
+  }
+}
+
+.register-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.register-summary > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 14px 16px;
+}
+.register-summary svg {
+  color: var(--signal);
+}
+.register-summary span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.register-summary strong {
+  margin-inline-start: auto;
+  font-size: 22px;
+}
+@media (max-width: 650px) {
+  .register-summary {
+    gap: 5px;
+  }
+  .register-summary > div {
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+    padding: 10px 3px;
+  }
+  .register-summary strong {
+    margin: auto;
+  }
+  .register-summary span {
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+}

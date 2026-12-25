@@ -1,0 +1,707 @@
+.app-main[data-route='/globe'] {
+  padding: 0 !important;
+  animation: none !important;
+  overflow: hidden;
+}
+.earth {
+  position: relative;
+  isolation: isolate;
+  height: calc(100dvh - var(--topnav-h, 56px));
+  min-height: 460px;
+  color: #e3f3ff;
+  background: radial-gradient(
+    ellipse at 50% 46%,
+    #244465,
+    #0a1b34 48%,
+    #040c18 78%
+  );
+  font: 500 13px/1.55 var(--sans);
+  --glass: #09192ded;
+  --rim: #c0ddff2e;
+  --signal: #5aefbf;
+  --muted: #aac2da;
+  --card: #101f34;
+  --input: #192e48;
+  --border: #ffffff20;
+  --text: #f2f9ff;
+  color-scheme: dark;
+}
+.earth.eg-full {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  z-index: 8500;
+}
+body:has(.eg-full) .app-main {
+  position: static !important;
+}
+.earth-host,
+.earth > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.earth > canvas {
+  pointer-events: none;
+}
+.earth .maplibregl-ctrl-bottom-right {
+  bottom: 0;
+  right: 0;
+  max-width: 60%;
+  font-size: 10px;
+}
+.earth .maplibregl-ctrl-attrib {
+  margin: 3px;
+  background: #e6f1f9da;
+  color: #081629;
+}
+.earth button,
+.earth select,
+.earth input {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+.earth button,
+.earth select,
+.earth .eg-panel > a {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #eaf4ff;
+  background: transparent;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 11px;
+  padding: 9px;
+  transition: background 0.18s;
+}
+.earth button:hover,
+.earth button:focus-visible {
+  background: #243e59;
+}
+.earth button[aria-pressed='true'],
+.earth .eg-home,
+.earth .eg-time section > button:first-child {
+  background: #067e63;
+  border-color: #37e5b44d;
+  color: #fff;
+}
+.earth button svg,
+.eg-find svg,
+.eg-panel > a svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.eg-top,
+.eg-dock,
+.eg-cam,
+.eg-time,
+.eg-panel,
+.earth-issue,
+.earth .eg-stop,
+.eg-find section {
+  position: absolute;
+  display: flex;
+  background: var(--glass);
+  border: 1px solid var(--rim);
+  border-radius: 17px;
+  box-shadow: 0 10px 30px #030a164a;
+  padding: 5px;
+  gap: 4px;
+  backdrop-filter: blur(14px);
+}
+.eg-top {
+  top: 17px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(690px, calc(100% - 32px));
+  align-items: center;
+  z-index: 5;
+}
+.eg-top .eg-home {
+  padding-inline: 14px;
+}
+.eg-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 0 10px;
+  color: #a7c5da;
+}
+.eg-find input,
+.eg-analysis input {
+  background: none;
+  border: 0;
+  outline: 0;
+  flex: 1;
+  width: 100%;
+  padding: 7px 2px;
+}
+.eg-find input::placeholder,
+.eg-analysis input::placeholder {
+  color: #b4cadc;
+}
+.eg-find section {
+  display: grid;
+  top: 48px;
+  inset-inline-start: 0;
+  width: min(360px, 86vw);
+  max-height: 49vh;
+  overflow: auto;
+  padding: 9px;
+  background: #0b1b30;
+}
+.eg-find section button {
+  justify-content: space-between;
+  text-align: start;
+}
+.eg-dock,
+.eg-cam {
+  top: 47%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  align-items: stretch;
+  max-height: calc(100% - 225px);
+  overflow: auto;
+  scrollbar-width: none;
+}
+.eg-dock {
+  inset-inline-start: 16px;
+}
+.eg-dock button {
+  justify-content: flex-start;
+}
+.eg-dock button span {
+  font-size: 11px;
+}
+.eg-cam {
+  inset-inline-end: 16px;
+}
+.eg-cam button {
+  font-size: 19px;
+  padding: 7px;
+  width: 38px;
+  height: 38px;
+}
+.eg-panel {
+  inset-inline-end: 78px;
+  top: 85px;
+  width: min(350px, calc(100% - 116px));
+  display: block;
+  max-height: calc(100% - 218px);
+  overflow: auto;
+  padding: 14px;
+  scrollbar-width: thin;
+  z-index: 3;
+  overscroll-behavior: contain;
+}
+.eg-panel label,
+.eg-head,
+.eg-time > div,
+.eg-time section,
+.eg-switch,
+.eg-analysis form,
+.eg-hist {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: space-between;
+}
+.eg-panel label {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rim);
+  font-size: 12px;
+}
+.eg-head {
+  font-size: 16px;
+  margin-bottom: 9px;
+}
+.eg-head button {
+  background: #ffffff12;
+  padding: 6px;
+}
+.eg-switch {
+  background: #04102382;
+  padding: 3px;
+  border-radius: 11px;
+}
+.eg-switch button {
+  flex: 1;
+}
+.eg-panel input,
+.eg-time input,
+meter {
+  accent-color: #24cd9e;
+}
+.eg-panel a,
+.eg-time b,
+.eg-head b,
+.eg-panel > a {
+  color: var(--signal);
+}
+.eg-weather.wx {
+  display: block;
+  height: auto;
+  min-height: 0;
+  margin-top: 8px;
+}
+.eg-weather .wx-local {
+  padding: 10px;
+  display: block;
+  overflow: visible;
+}
+.eg-weather button {
+  padding: 6px;
+}
+.eg-weather select {
+  background: #142941;
+  max-width: 100%;
+  width: 100%;
+}
+.earth option {
+  background: #101f34;
+}
+.eg-analysis h3 {
+  margin: 8px 0;
+}
+.eg-analysis > button {
+  display: flex;
+  text-align: start;
+  justify-content: start;
+  background: #ffffff0b;
+  margin: 5px 0;
+}
+.eg-analysis form {
+  background: #152b43;
+  padding-inline: 9px;
+  border-radius: 11px;
+}
+.eg-analysis p {
+  line-height: 1.65;
+}
+.eg-analysis a {
+  display: inline-block;
+  margin-top: 9px;
+}
+.eg-hist {
+  font-size: 11px;
+}
+.eg-hist meter {
+  width: 60%;
+}
+.eg-bars {
+  height: 95px;
+  display: flex;
+  align-items: end;
+  gap: 4px;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 22px,
+    #fff2 23px
+  );
+  margin: 12px 0;
+}
+.eg-bars button {
+  flex: 1;
+  background: #5d92cd;
+  border-radius: 4px 4px 0 0;
+  padding: 0;
+  min-height: 3px;
+}
+.eg-time {
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(680px, calc(100% - 36px));
+  flex-direction: column;
+  padding: 11px 16px;
+  gap: 3px;
+}
+.eg-time section {
+  direction: ltr;
+}
+.eg-time input {
+  flex: 1;
+  padding: 0;
+  cursor: pointer;
+}
+.eg-time button,
+.eg-time select {
+  padding: 6px;
+  border: 1px solid var(--rim);
+}
+.eg-time small,
+.eg-panel small,
+.eg-find small {
+  font-size: 10px;
+  color: #acc2da;
+}
+.eg-time > div {
+  font-size: 11px;
+}
+.eg-scale {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  direction: ltr;
+}
+.eg-scale i {
+  width: 96px;
+  height: 6px;
+  border-radius: 4px;
+}
+.earth-issue,
+.earth .eg-stop {
+  top: 86px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 12px;
+  color: white;
+  z-index: 4;
+}
+.earth-issue a {
+  color: white;
+}
+.earth .eg-stop {
+  left: 15px;
+  transform: none;
+  background: #833e32;
+}
+@media (max-width: 1090px), (max-height: 780px) {
+  .eg-dock button span {
+    display: none;
+  }
+  .eg-dock button {
+    padding: 6px;
+  }
+}
+@media (max-width: 700px) {
+  .earth {
+    height: calc(100dvh - 66px);
+  }
+  .eg-top {
+    width: calc(100% - 14px);
+    top: 9px;
+    padding: 4px;
+    gap: 1px;
+    flex-wrap: wrap;
+  }
+  .eg-top button,
+  .eg-top .eg-home {
+    padding: 6px;
+  }
+  .eg-find {
+    flex-basis: 100%;
+    border-bottom: 1px solid var(--rim);
+  }
+  .eg-top {
+    justify-content: space-evenly;
+  }
+  .eg-find section {
+    top: 40px;
+  }
+  .eg-cam,
+  .eg-dock {
+    top: 49%;
+    max-height: calc(100% - 260px);
+  }
+  .eg-cam {
+    inset-inline-end: 6px;
+  }
+  .eg-dock {
+    inset-inline-start: 6px;
+  }
+  .eg-panel {
+    top: 99px;
+    inset-inline-end: 8px;
+    width: calc(100% - 16px);
+    max-height: calc(100% - 240px);
+    background: #0b192ef7;
+  }
+  .eg-time {
+    bottom: 27px;
+    width: calc(100% - 12px);
+    padding: 9px;
+  }
+  .eg-time section {
+    gap: 5px;
+  }
+  .eg-time > div {
+    font-size: 10px;
+    flex-wrap: wrap;
+  }
+  .eg-scale i {
+    width: 46px;
+  }
+  .eg-scale {
+    font-size: 9px;
+  }
+  .eg-time small {
+    font-size: 9px;
+  }
+  .earth .eg-stop {
+    top: 98px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .earth:has(.eg-stop) .eg-panel {
+    top: 142px;
+    max-height: calc(100% - 285px);
+  }
+}
+
+.eg-top button[aria-label] span,
+.eg-cam button span {
+  display: none;
+}
+.earth .eg-dock button {
+  justify-content: flex-start;
+}
+.earth .eg-dock button span {
+  font-size: 11px;
+}
+.earth .eg-dock button svg {
+  color: #a2dace;
+}
+.earth .eg-dock button[aria-pressed='true'] svg {
+  color: white;
+}
+.earth .maplibregl-ctrl-bottom-right {
+  z-index: 1;
+  max-width: 100%;
+}
+.earth .maplibregl-ctrl-attrib {
+  font-size: 10px;
+  line-height: 17px;
+}
+.eg-time {
+  z-index: 2;
+}
+@media (max-width: 700px) {
+  .earth .maplibregl-ctrl-attrib {
+    font-size: 8px;
+    line-height: 12px;
+    padding-inline: 5px;
+  }
+  .eg-time {
+    bottom: 32px;
+  }
+  .earth .eg-dock button,
+  .earth .eg-cam button {
+    width: 32px;
+    height: 32px;
+    justify-content: center;
+    padding: 5px;
+  }
+  .earth .eg-stop {
+    width: max-content;
+  }
+}
+
+body:has(.eg-full) .app-header,
+body:has(.eg-full) .app-sidebar {
+  visibility: hidden;
+  pointer-events: none;
+}
+body:has(.eg-full) .app-workspace,
+body:has(.eg-full) .app-main {
+  overflow: visible !important;
+  transform: none !important;
+}
+body:has(.eg-full) {
+  overflow: hidden;
+}
+.eg-panel .wx-curve svg {
+  max-height: 100px;
+}
+.eg-panel .wx-curve input {
+  cursor: pointer;
+}
+.eg-panel .wx-local h4 {
+  font-size: 12px;
+}
+.earth .eg-weather .wx-brief form input {
+  width: 100%;
+}
+.earth .eg-weather .wx-brief section {
+  font-size: 12px;
+}
+.earth .eg-panel .eg-analysis a {
+  margin: 6px 5px;
+}
+.earth .eg-panel .eg-analysis small {
+  font-size: 11px;
+}
+.earth .maplibregl-ctrl-attrib a {
+  color: #0b253b;
+}
+@media (max-width: 700px) {
+  .earth .maplibregl-ctrl-attrib {
+    font-size: 8px;
+    line-height: 10px;
+    max-height: 30px;
+    overflow: auto;
+  }
+  .earth .eg-time {
+    bottom: 34px;
+  }
+  .earth .eg-dock,
+  .earth .eg-cam {
+    max-height: calc(100% - 250px);
+  }
+}
+
+.eg-hazards {
+  padding-bottom: 12px;
+  margin-bottom: 13px;
+  border-bottom: 1px solid var(--rim);
+}
+.eg-hazards .eg-hist meter {
+  width: 45%;
+  margin-inline-start: auto;
+}
+.eg-hazards .eg-hist {
+  padding: 3px 0;
+}
+.eg-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 10px 0;
+}
+.earth .eg-jumps button {
+  background: #183354;
+  font-size: 11px;
+  padding: 6px 9px;
+}
+.earth .eg-jumps button:hover {
+  background: #076f62;
+}
+
+.eg-alt {
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  text-shadow: 0 1px 3px black;
+  font-size: 22px;
+}
+.eg-alt span {
+  position: absolute;
+  white-space: nowrap;
+  left: 26px;
+  top: 7px;
+  background: #071a2bcc;
+  border-radius: 6px;
+  font: 600 11px var(--sans);
+  padding: 4px 7px;
+}
+.earth .eg-time {
+  width: min(760px, calc(100% - 24px));
+  padding: 10px 16px;
+  gap: 5px;
+  background: linear-gradient(120deg, #0b2135f7, #0b162af7);
+}
+.earth .eg-time > div:first-child {
+  justify-content: start;
+}
+.eg-time .wx-clock {
+  margin-inline-start: auto;
+}
+.eg-time .eg-readout strong {
+  font-size: 12px;
+}
+.earth .eg-days button {
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  padding: 2px 7px;
+  color: #bdd2e6;
+}
+.earth .eg-days button[aria-pressed='true'] {
+  color: white;
+}
+.earth .eg-readout select {
+  font-size: 10px;
+  width: 140px;
+  padding: 3px;
+}
+.earth select option {
+  background: #10253d;
+}
+.earth .eg-panel {
+  max-height: calc(100% - 305px);
+}
+.earth .eg-dock,
+.earth .eg-cam {
+  top: 42%;
+  max-height: calc(100% - 310px);
+}
+@media (max-width: 700px) {
+  .earth .eg-time {
+    width: calc(100% - 12px);
+    padding: 8px;
+    gap: 4px;
+  }
+  .earth .eg-time .eg-readout strong {
+    font-size: 10px;
+  }
+  .earth .eg-readout select {
+    width: 68px;
+  }
+  .earth .eg-time .wx-clock {
+    font-size: 9px;
+  }
+  .earth .eg-panel {
+    max-height: calc(100% - 330px);
+  }
+  .earth .eg-time small {
+    font-size: 9px;
+  }
+  .earth .eg-dock,
+  .earth .eg-cam {
+    top: 43%;
+    max-height: calc(100% - 340px);
+  }
+}
+
+@media (max-height: 640px) {
+  .earth .eg-panel {
+    top: 82px;
+    max-height: calc(100% - 105px);
+    z-index: 4;
+  }
+  .earth .eg-dock,
+  .earth .eg-cam {
+    top: 40%;
+    max-height: calc(100% - 290px);
+  }
+  .earth .eg-time {
+    gap: 2px;
+    padding-block: 5px;
+  }
+  .earth .eg-days {
+    display: none;
+  }
+}
+.eg-pin {
+  background: #ffae43;
+  border: 3px solid white;
+  border-radius: 100%;
+  box-shadow:
+    0 0 0 5px #ffae4360,
+    0 1px 6px #0007;
+  pointer-events: none;
+}

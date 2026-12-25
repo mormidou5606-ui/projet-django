@@ -1,0 +1,366 @@
+/* Layout global : barre de navigation horizontale unique (pas de sidebar).
+   Couleurs : variables de theme.css. */
+:root {
+  --topnav-h: 56px;
+}
+
+.topnav-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topnav {
+  position: sticky;
+  top: 0;
+  z-index: 300;
+  height: var(--topnav-h);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  background: var(--theme-card);
+  border-bottom: 1px solid var(--theme-border);
+}
+
+/* Marque */
+.topnav-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--theme-text-h) !important;
+  text-decoration: none;
+  min-width: 0;
+}
+.topnav-brand span {
+  display: grid;
+  line-height: 1.15;
+}
+.topnav-brand strong {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.topnav-brand small {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--theme-muted);
+  white-space: nowrap;
+}
+
+/* Liens */
+.topnav-links {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 4px;
+  height: 100%;
+}
+.topnav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--theme-muted) !important;
+  font: 600 13.5px var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.topnav-link:hover,
+.topnav-link[aria-expanded='true'] {
+  color: var(--theme-text-h) !important;
+}
+.topnav-link.active {
+  color: var(--theme-primary) !important;
+}
+.topnav-link.active::after {
+  content: '';
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--theme-primary);
+}
+.topnav-link:focus-visible,
+.topnav-menu-item:focus-visible,
+.topnav-avatar-button:focus-visible,
+.topnav-burger:focus-visible {
+  outline: 2px solid var(--theme-primary-ring);
+  outline-offset: -2px;
+}
+
+/* Menus déroulants */
+.topnav-group {
+  position: relative;
+  display: flex;
+  height: 100%;
+}
+.topnav-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline-start: 0;
+  min-width: 200px;
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+  background: var(--theme-card);
+  border: 1px solid var(--theme-border);
+  border-radius: 10px;
+  box-shadow: var(--theme-shadow);
+  z-index: 310;
+}
+.topnav-menu-end {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+.topnav-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--theme-text) !important;
+  font: 500 13px var(--sans);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.topnav-menu-item:hover {
+  background: var(--theme-primary-soft);
+}
+.topnav-menu-item.active {
+  color: var(--theme-primary) !important;
+  background: var(--theme-primary-soft);
+  font-weight: 650;
+}
+.topnav-menu-head {
+  display: grid;
+  padding: 8px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--theme-border);
+}
+.topnav-menu-head b {
+  font-size: 13px;
+  color: var(--theme-text-h);
+}
+.topnav-menu-head small {
+  font-size: 11.5px;
+  color: var(--theme-muted);
+}
+
+/* Zone droite : recherche rapide + profil */
+.topnav-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  height: 100%;
+}
+.topnav .quick-start {
+  padding: 7px 9px !important;
+  border-radius: 8px !important;
+}
+.topnav .quick-start span,
+.topnav .quick-start kbd {
+  display: none;
+}
+.topnav-avatar-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--theme-text);
+  font: 600 13px var(--sans);
+  cursor: pointer;
+}
+.topnav-avatar-button:hover,
+.topnav-avatar-button[aria-expanded='true'] {
+  border-color: var(--theme-border);
+}
+.topnav-profile {
+  align-items: center;
+}
+.topnav-profile .topnav-menu {
+  top: calc(100% - 4px);
+}
+.topnav-avatar {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--theme-primary);
+  color: var(--theme-on-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+.topnav-user {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.topnav-burger {
+  display: none;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--theme-border);
+  border-radius: 8px;
+  background: none;
+  color: var(--theme-text);
+  cursor: pointer;
+}
+
+/* Contenu : toute la largeur disponible */
+.topnav-shell .app-main {
+  flex: 1;
+  width: 100%;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 24px 24px 28px !important;
+  box-sizing: border-box;
+  min-width: 0;
+  position: relative;
+}
+
+/* Globe plein écran : la barre se masque */
+body:has(.eg-full) .topnav {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Responsive */
+@media (max-width: 860px) {
+  .topnav {
+    grid-template-columns: 1fr auto;
+    padding: 0 14px;
+  }
+  .topnav-user,
+  .topnav-avatar-button > svg {
+    display: none;
+  }
+  .topnav-avatar-button {
+    padding: 3px;
+  }
+  .topnav-burger {
+    display: inline-flex;
+  }
+  .topnav-links {
+    display: none;
+    position: absolute;
+    top: var(--topnav-h);
+    inset-inline: 0;
+    height: auto;
+    max-height: calc(100dvh - var(--topnav-h));
+    overflow-y: auto;
+    flex-direction: column;
+    gap: 0;
+    padding: 6px 10px 10px;
+    background: var(--theme-card);
+    border-bottom: 1px solid var(--theme-border);
+    box-shadow: var(--theme-shadow);
+  }
+  .topnav-links.open {
+    display: flex;
+  }
+  .topnav-link {
+    height: 44px;
+    width: 100%;
+    padding: 0 10px;
+    justify-content: space-between;
+  }
+  .topnav-link.active::after {
+    inset-inline: auto 0;
+    inset-inline-start: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 2px;
+    height: auto;
+    border-radius: 2px;
+  }
+  .topnav-group {
+    flex-direction: column;
+    height: auto;
+  }
+  .topnav-links .topnav-menu {
+    position: static;
+    box-shadow: none;
+    border: 0;
+    padding: 0 0 6px 12px;
+    min-width: 0;
+  }
+  .topnav-shell .app-main {
+    padding: 12px !important;
+  }
+}
+@media (max-width: 420px) {
+  .topnav-brand small {
+    display: none;
+  }
+}
+
+/* En-tête de page commun (TitleBand) : clair, icône encadrée, actions à droite. */
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 0 0 24px;
+}
+.page-head-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #e9eeeb;
+  border: 1px solid var(--theme-border);
+  color: var(--theme-primary);
+}
+.page-head-text {
+  flex: 1;
+  min-width: min(220px, 100%);
+}
+.page-head-text h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--theme-text-h);
+}
+.page-head-text p {
+  margin: 3px 0 0;
+  font-size: 13.5px;
+  color: var(--theme-muted);
+}
+.page-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.page-head-actions > button {
+  min-height: 38px;
+}
+@media (max-width: 760px) {
+  .page-head-actions {
+    width: 100%;
+  }
+}

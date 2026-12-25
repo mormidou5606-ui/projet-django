@@ -1,0 +1,14 @@
+[
+ { "name": "Tanger-Tétouan-Al Hoceima", "lat": 35.2, "lng": -5.3 },
+ { "name": "L'Oriental", "lat": 34.6, "lng": -2.5 },
+ { "name": "Fès-Meknès", "lat": 33.85, "lng": -5.0 },
+ { "name": "Rabat-Salé-Kénitra", "lat": 34.0, "lng": -6.5 },
+ { "name": "Béni Mellal-Khénifra", "lat": 32.3, "lng": -6.0 },
+ { "name": "Casablanca-Settat", "lat": 33.3, "lng": -7.6 },
+ { "name": "Marrakech-Safi", "lat": 31.6, "lng": -8.8 },
+ { "name": "Drâa-Tafilalet", "lat": 31.2, "lng": -5.35 },
+ { "name": "Souss-Massa", "lat": 29.92, "lng": -8.34 },
+ { "name": "Guelmim-Oued Noun", "lat": 28.34, "lng": -9.95 },
+ { "name": "Laâyoune-Sakia El Hamra", "lat": 26.31, "lng": -12.01 },
+ { "name": "Dakhla-Oued Ed-Dahab", "lat": 22.87, "lng": -14.48 }
+]

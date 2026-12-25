@@ -1,0 +1,133 @@
+/* ==========================================================================
+   Thème — Vert institutionnel (maquette « Gestion des missions »)
+   Source unique des couleurs de l'interface. Les autres feuilles de style et
+   les composants lisent ces variables ; ne pas coder de couleur de marque en dur.
+   Les couleurs sémantiques (statuts, priorités, alertes) restent dans leurs
+   composants.
+   ========================================================================== */
+
+:root,
+html[data-theme='light'] {
+  /* Palette de base */
+  --theme-primary: #1f5a3d;
+  --theme-secondary: #5c7a68;
+  --theme-bg: #f5f7f6;
+  --theme-card: #ffffff;
+  --theme-text: #1f2925;
+
+  /* Dérivés */
+  --theme-primary-hover: #184a32;
+  --theme-primary-deep: #113622;
+  --theme-primary-soft: rgba(31, 90, 61, 0.07);
+  --theme-primary-ring: rgba(31, 90, 61, 0.18);
+  --theme-secondary-soft: rgba(92, 122, 104, 0.12);
+  --theme-secondary-light: #b5cbbd;
+  --theme-text-h: #121a16;
+  --theme-muted: #66716b;
+  --theme-border: #e2e7e4;
+  --theme-input: #ffffff;
+  --theme-on-primary: #ffffff;
+
+  /* Barre latérale (toujours foncée, teinte verte) */
+  --theme-sidebar-from: #1f5a3d;
+  --theme-sidebar-to: #113622;
+  --theme-sidebar-text: #dbe9ec;
+  --theme-sidebar-muted: #9dbbc2;
+  --theme-sidebar-hover: rgba(255, 255, 255, 0.08);
+  --theme-sidebar-active: rgba(255, 255, 255, 0.14);
+  --theme-sidebar-border: rgba(169, 198, 205, 0.25);
+  --theme-shadow: 0 1px 2px rgba(18, 26, 22, 0.04), 0 4px 14px rgba(18, 26, 22, 0.04);
+}
+
+/* Variante sombre dérivée de la même palette (bouton thème conservé). */
+html[data-theme='dark'] {
+  --theme-primary: #1f5a3d;
+  --theme-secondary: #5c7a68;
+  --theme-bg: #0e1e24;
+  --theme-card: #15292f;
+  --theme-text: #dce8eb;
+
+  --theme-primary-hover: #1c627c;
+  --theme-primary-deep: #0d3241;
+  --theme-primary-soft: rgba(82, 127, 137, 0.16);
+  --theme-primary-ring: rgba(82, 127, 137, 0.3);
+  --theme-secondary-soft: rgba(82, 127, 137, 0.2);
+  --theme-secondary-light: #a9c6cd;
+  --theme-text-h: #f2f7f8;
+  --theme-muted: #9db5bc;
+  --theme-border: #2a434b;
+  --theme-input: #1b3239;
+  --theme-on-primary: #ffffff;
+
+  --theme-sidebar-from: #123f50;
+  --theme-sidebar-to: #0a2630;
+  --theme-sidebar-text: #dbe9ec;
+  --theme-sidebar-muted: #9dbbc2;
+  --theme-sidebar-hover: rgba(255, 255, 255, 0.07);
+  --theme-sidebar-active: rgba(255, 255, 255, 0.12);
+  --theme-sidebar-border: rgba(169, 198, 205, 0.18);
+  --theme-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+/* Variables historiques de l'application, alimentées par le thème. */
+:root,
+html[data-theme] body {
+  --bg: var(--theme-bg);
+  --card: var(--theme-card);
+  --input: var(--theme-input);
+  --border: var(--theme-border);
+  --text: var(--theme-text);
+  --text-h: var(--theme-text-h);
+  --muted: var(--theme-muted);
+  --primary: var(--theme-primary);
+  --primary-dark: var(--theme-primary-hover);
+  --primary-ring: var(--theme-primary-ring);
+  --signal: var(--theme-secondary);
+  --accent-gold: var(--theme-secondary);
+  --accent-gold-soft: var(--theme-secondary-soft);
+  --card-end: var(--theme-card);
+  --shadow: var(--theme-shadow);
+  --ma-jade: var(--theme-primary);
+}
+
+html[data-theme] body {
+  background: var(--theme-bg);
+  color: var(--theme-text);
+}
+html[data-theme='dark'] a {
+  color: var(--theme-secondary-light);
+}
+
+/* Surfaces communes */
+html[data-theme] .app-card {
+  background: var(--theme-card) !important;
+  border-color: var(--theme-border) !important;
+  box-shadow: var(--theme-shadow) !important;
+}
+html[data-theme] table {
+  background: var(--theme-card) !important;
+  border: 1px solid var(--theme-border);
+}
+html[data-theme] thead th {
+  background: var(--theme-primary-soft) !important;
+  border-bottom-color: var(--theme-border) !important;
+  color: var(--theme-text-h) !important;
+}
+html[data-theme] tbody tr,
+html[data-theme] tbody tr:nth-child(even) {
+  background: transparent !important;
+}
+html[data-theme] tbody tr:hover {
+  background: var(--theme-primary-soft) !important;
+}
+html[data-theme] tbody td {
+  color: var(--theme-text) !important;
+  border-color: var(--theme-border) !important;
+}
+html[data-theme] .app-header {
+  background: var(--theme-card) !important;
+  border-bottom-color: var(--theme-border) !important;
+}
+html[data-theme] ::-webkit-scrollbar-thumb {
+  background: var(--theme-secondary-light);
+}

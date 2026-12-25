@@ -1,0 +1,130 @@
+.system-languages,
+.system-theme {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 99px;
+  background: var(--input);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.system-theme {
+  height: 34px;
+  width: 34px;
+  cursor: pointer;
+  justify-content: center;
+  color: var(--accent-gold);
+}
+.system-languages .header-language-button {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 32px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.system-languages button[aria-pressed='true'] {
+  background: var(--primary);
+  color: white;
+}
+.access-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  position: absolute;
+  inset-inline-end: 20px;
+  top: 18px;
+}
+.title-band {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.title-band > div {
+  flex: 1;
+  min-width: min(210px, 100%);
+}
+.title-band > svg {
+  color: #f6d79c;
+}
+.title-band > span,
+.title-band div > span {
+  font-size: 13px;
+}
+.title-band > button {
+  min-height: 38px;
+}
+.preferences section {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.preferences section b {
+  margin-inline-end: auto;
+}
+.preferences .system-theme {
+  padding: 0;
+}
+.module-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+.module-tools input {
+  max-width: 350px;
+  flex: 1;
+  min-width: min(200px, 100%);
+}
+.module-tools select {
+  max-width: 100%;
+}
+.module-tools span {
+  margin-inline-start: auto;
+}
+.app-card table tbody tr:hover {
+  background: var(--primary-ring) !important;
+}
+.app-card table th {
+  text-align: start !important;
+  background: var(--input) !important;
+  padding-block: 15px !important;
+}
+.app-card table td button {
+  color: var(--text) !important;
+}
+.app-card table td button:hover {
+  background: var(--primary-ring) !important;
+}
+[data-density='compact'] .app-card table :is(td, th) {
+  padding: 5px 8px !important;
+}
+.app-card table td button,
+.app-card table td {
+  transition: background 0.16s;
+}
+.modal-box {
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  animation: appear 0.2s;
+}
+.report-overlay .report-sheet {
+  border-top: 6px solid #085346;
+}
+.report-sheet .report-header {
+  border-bottom-color: #ad883e !important;
+}
+
+@media print {
+  body:has(.intelligence) .title-band {
+    display: none !important;
+  }
+}
