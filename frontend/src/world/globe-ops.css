@@ -230,7 +230,7 @@
   top: 16px;
   left: calc(50% + 150px);
   transform: translateX(-50%);
-  width: min(575px, calc(100% - 420px));
+  width: min(610px, calc(100% - 420px));
   display: grid;
   justify-items: center;
   gap: 10px;
@@ -450,6 +450,26 @@
   color: #121a16;
 }
 
+/* Mention obligatoire du fond Google, séparée de celle des autres données. */
+.gm-google {
+  position: absolute;
+  z-index: 1;
+  right: 8px;
+  bottom: 34px;
+  max-width: 45%;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #ffffffd9;
+  color: #121a16;
+  font-size: 10.5px;
+}
+@media (max-width: 700px) {
+  .gm-google {
+    inset: 104px 56px auto auto;
+    max-width: 70%;
+  }
+}
+
 /* Panneau Calques (restylé clair) */
 .earth.gm .gm-panel {
   top: 16px;
@@ -516,14 +536,6 @@
   stroke: #fff;
   stroke-width: 2.4;
 }
-.gm-mk-unit .gm-mk-pin {
-  border-radius: 8px;
-  transform: none;
-  background: #173f2c;
-}
-.gm-mk-unit .gm-mk-pin svg {
-  transform: none;
-}
 .gm-mk-poi .gm-mk-pin {
   width: 20px;
   height: 20px;
@@ -555,8 +567,7 @@
 .gm-mk.is-active {
   z-index: 2;
 }
-/* Libellés des unités et POI : seulement de près, ou au survol. */
-.earth-host:not([data-near='true']) .gm-mk-unit .gm-mk-label,
+/* Libellés des POI : seulement au survol. */
 .gm-mk-poi .gm-mk-label {
   display: none;
 }
@@ -659,4 +670,223 @@
 }
 .earth.gm .gm-panel .eg-head b {
   color: #121a16;
+}
+
+/* Sites des Forces Auxiliaires : repères, panneau et popup */
+@media (min-width: 761px) {
+  .earth.gm .gm-panel-fa {
+    top: 118px;
+    max-height: calc(100% - 160px);
+  }
+}
+.gm-mk[class*='gm-mk-fa-'] .gm-mk-pin {
+  border-radius: 50%;
+  transform: none;
+  background: var(--fa);
+}
+.gm-mk[class*='gm-mk-fa-'] .gm-mk-pin svg {
+  transform: none;
+}
+.gm-mk[class*='gm-mk-fa-'] .gm-mk-label {
+  display: none;
+  background: var(--fa);
+}
+.gm-mk[class*='gm-mk-fa-']:hover .gm-mk-label,
+.gm-mk[class*='gm-mk-fa-']:focus-visible .gm-mk-label {
+  display: inline-block;
+}
+.fa-panel {
+  display: grid;
+  gap: 10px;
+}
+.fa-panel fieldset,
+.fa-panel ul {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  list-style: none;
+}
+.fa-panel legend {
+  padding: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gm-muted);
+}
+.fa-panel .gm-search {
+  margin: 0;
+}
+.fa-panel fieldset label {
+  justify-content: flex-start;
+  padding: 6px 0;
+  border: 0;
+}
+.fa-panel fieldset label span {
+  flex: 1;
+}
+.fa-panel i {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--fa);
+}
+.fa-panel small {
+  color: var(--gm-muted);
+}
+.fa-selects,
+.fa-io {
+  display: grid;
+  gap: 8px;
+}
+.fa-io {
+  grid-template-columns: 1fr 1fr;
+}
+.earth.gm .fa-selects select {
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  background: #fff;
+  border: 1px solid var(--gm-line);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.earth.gm .fa-selects option {
+  background: #fff;
+}
+.fa-count {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 12px;
+  color: var(--gm-muted);
+}
+.earth.gm .fa-panel li > button {
+  justify-content: flex-start;
+  width: 100%;
+  padding: 8px 6px;
+  border-radius: 8px;
+  text-align: left;
+}
+.fa-panel li > button small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 400;
+}
+.earth.gm .fa-panel li > button svg {
+  width: 11px;
+  height: 11px;
+}
+.fa-export {
+  grid-template-columns: repeat(3, 1fr);
+}
+.fa-card-actions {
+  display: flex;
+  gap: 6px;
+}
+.earth.gm .fa-card-actions button {
+  height: 28px;
+  padding: 0 9px;
+  font-size: 12px;
+  box-shadow: none;
+}
+.earth.gm .fa-io button {
+  justify-content: center;
+  box-shadow: none;
+}
+.earth.gm .fa-io button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.earth.gm .fa-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none;
+  color: var(--gm-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.fa-message {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f1f4f2;
+  font-size: 12px;
+}
+.fa-card {
+  color: var(--gm-text);
+  font: 400 12px/1.45 var(--sans);
+}
+.fa-panel .fa-card {
+  padding: 4px 6px 10px 26px;
+}
+.fa-card h3 {
+  margin: 0 18px 6px 0;
+  font-size: 13.5px;
+  color: #121a16;
+}
+.fa-card p {
+  margin: 8px 0 0;
+}
+.fa-card .fa-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 8px;
+}
+.fa-tags span,
+.fa-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  color: #fff;
+  background: var(--fa);
+}
+.fa-status.fa-a_verifier {
+  color: #805800;
+  background: #fff6db;
+}
+.fa-status.fa-verifie {
+  color: #1f7a4d;
+  background: #e8f5ee;
+}
+.fa-card dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0;
+}
+.fa-card dt {
+  color: var(--gm-muted);
+}
+.fa-card dd {
+  margin: 0;
+}
+.earth.gm .fa-card a {
+  color: var(--gm-green);
+  text-decoration: underline;
+}
+.gm-popup {
+  z-index: 3;
+}
+.gm-popup .maplibregl-popup-content {
+  padding: 13px 14px;
+  border-radius: 10px;
+  box-shadow: var(--gm-shadow);
+}
+.earth.gm .gm-popup .maplibregl-popup-close-button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-size: 17px;
+}
+
+/* De près, les éléments 3D montrent la mission : l'épingle s'efface, le libellé passe au-dessus d'eux. */
+.est-proche .gm-mk-3d .gm-mk-pin {
+  visibility: hidden;
+}
+.est-proche .gm-mk-3d .gm-mk-label {
+  transform: translate(-50%, -120px);
 }

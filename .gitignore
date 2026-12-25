@@ -1,16 +1,34 @@
-# Virtual environment
-venv/
-env/
-
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+.venv*/
+venv/
+.coverage
+htmlcov/
 
-# Django
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+
+# Django : fichiers privés et générés
+backend/var/
 staticfiles/
 
-# Environment variables
-.env
+# Node
+node_modules/
+dist/
+.vite/
+*.local
+
+# Journaux
+*.log
+
+# Sauvegardes
+*.dump
+*.zip
+*.bak
 
 # IDE
 .vscode/

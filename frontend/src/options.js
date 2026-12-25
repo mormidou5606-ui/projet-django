@@ -17,7 +17,7 @@ export const catastropheStatus = [
 
 export const teamTypes = [
   ['inspection', 'Inspection Générale'], ['commandement_regional', 'Commandement régional'],
-  ['commandement_provincial', 'Commandement provincial / préfectoral'],
+  ['commandement_provincial', 'Commandement provincial / préfectoral'], ['garde_territoriale', 'Garde territoriale'],
   ['unite_intervention', "Unité d'intervention générale"], ['unite_soutien', 'Unité de soutien'],
   ['ecole_formation', 'École / centre de formation'], ['autre', 'Autre'],
 ].map(([value, label]) => ({ value, label }))

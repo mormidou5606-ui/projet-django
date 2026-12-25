@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, PencilLine, ClipboardList, FileText, Eye } from 'lucide-react'
 import { TitleBand } from '../../components/System'
-import { Badge, Card, Modal, btnPrimary, btnGhost } from '../../components/ui'
+import { Badge, Card, Modal, Spinner, btnPrimary, btnGhost } from '../../components/ui'
 import { toast } from '../../components/toastStore'
 import { useWords } from '../../insights'
 import { useLang } from '../../i18n'
@@ -12,9 +12,11 @@ import LogistiqueTab from '../components/LogistiqueTab'
 import WorkflowBar from '../components/WorkflowBar'
 import ReportTab from '../components/ReportTab'
 import HistoryTab from '../components/HistoryTab'
-import { MISSION_TYPES, STATUS_COLORS, getMission, isEditable, statusLabel } from '../services/missionsService'
+import { CONFIDENTIALITY, STATUS_COLORS, documentPath, getMission, isEditable, missionPosition, statusLabel } from '../services/missionsService'
+import { fetchBlob } from '../../download'
+import PositionMap from '../../components/PositionMap'
 import { can } from '../services/missionPermissions'
-import { useMissionActor } from '../hooks/useMissionActor'
+import { useReferentials } from '../hooks/useReferentials'
 import { Empty, ErrorState, Facts, DetailSkeleton } from '../components/common'
 import { formatDateTime as when, formatSize as size } from '../utils'
 import '../missions.css'
@@ -42,8 +44,7 @@ export default function MissionDetailPage() {
   const tab = TABS.includes(params.get('onglet')) ? params.get('onglet') : 'infos'
   const [mission, setMission] = useState(undefined)
   const [doc, setDoc] = useState(null)
-  const actor = useMissionActor()
-  const by = actor.name
+  const { refs, error: refsError } = useReferentials()
 
   const [loadError, setLoadError] = useState('')
   const fetchMission = () => getMission(id).then(setMission, (e) => setLoadError(e.message || 'Chargement de la mission impossible.'))
@@ -86,16 +87,34 @@ export default function MissionDetailPage() {
     )
 
   const m = mission
-  const locked = !isEditable(m) || !can(actor.role, 'edit')
+  const internal = Boolean(m.access?.internal)
+  const editLocked = !isEditable(m) || !can(m.rights, 'edit')
+  const assignLocked = !isEditable(m) || !can(m.rights, 'assign')
+  const position = missionPosition(m)
+  // Le document est lu avec le jeton, puis affiché depuis une adresse locale.
+  const openDoc = async (d) => {
+    setDoc(d)
+    try {
+      const url = URL.createObjectURL(new Blob([await fetchBlob(documentPath(d))], { type: d.type }))
+      setDoc((current) => (current?.id === d.id ? { ...d, url: '', local: url } : current))
+    } catch (e) {
+      setDoc((current) => (current?.id === d.id ? { ...d, failure: e.message } : current))
+    }
+  }
+  const closeDoc = () => {
+    if (doc?.local) URL.revokeObjectURL(doc.local)
+    setDoc(null)
+  }
   const docs = [m.order_file, ...(m.attachments || [])].filter(Boolean)
   const tabs = [
     { key: 'infos', label: w('Informations générales', 'معلومات عامة', 'General') },
     { key: 'personnel', label: w('Personnel', 'الأفراد', 'Personnel'), count: m.personnel?.length || null },
-    { key: 'logistique', label: w('Logistique', 'اللوجستيك', 'Logistics'), count: m.vehicle_ids.length + m.materials.length || null },
+    { key: 'logistique', label: w('Logistique', 'اللوجستيك', 'Logistics'), count: m.assigned_vehicles.length + m.materials.length || null },
     { key: 'documents', label: w('Documents', 'الوثائق', 'Documents'), count: docs.length || null },
     { key: 'compte-rendu', label: w('Compte rendu', 'التقرير', 'Report') },
     { key: 'historique', label: w('Historique', 'السجل', 'History'), count: m.history?.length || null },
-  ]
+  ].filter((x) => internal || x.key === 'infos')
+  const current = tabs.some((x) => x.key === tab) ? tab : 'infos'
   return (
     <div className="studio missions">
       <TitleBand icon={ClipboardList} title={`${m.reference} — ${m.title}`} subtitle={t('missions.title')}>
@@ -108,7 +127,7 @@ export default function MissionDetailPage() {
           <button
             type="button"
             style={btnPrimary}
-            disabled={locked}
+            disabled={editLocked}
             title={isEditable(m) ? undefined : w('Mission clôturée', 'مهمة مغلقة', 'Closed mission')}
             onClick={() => navigate(`/missions/${m.id}/modifier`)}
           >
@@ -117,49 +136,65 @@ export default function MissionDetailPage() {
         </div>
       </TitleBand>
 
-      <WorkflowBar mission={m} role={actor.role} actor={actor} onChange={setMission} />
+      {refsError && <ErrorState message={refsError} />}
+      <WorkflowBar mission={m} onChange={setMission} />
 
-      <Tabs tabs={tabs} current={tab} id="mission" onChange={(k) => setParams(k === 'infos' ? {} : { onglet: k }, { replace: true, state: null })} />
+      <Tabs tabs={tabs} current={current} id="mission" onChange={(k) => setParams(k === 'infos' ? {} : { onglet: k }, { replace: true, state: null })} />
 
       <Card>
-        <div key={tab} className="missions-panel" role="tabpanel" id="mission-panel" aria-labelledby={`mission-${tab}`} tabIndex={0}>
-        {tab === 'infos' && (
+        <div key={current} className="missions-panel" role="tabpanel" id="mission-panel" aria-labelledby={`mission-${current}`} tabIndex={0}>
+        {current === 'infos' && (
+          <>
           <Facts
             items={[
-              [w('Type de mission', 'نوع المهمة', 'Mission type'), MISSION_TYPES.find((o) => o.value === m.type)?.label],
+              [w('Type de mission', 'نوع المهمة', 'Mission type'), refs?.types.find((o) => o.value === m.type)?.label || m.type],
               [w('Objectif', 'الهدف', 'Objective'), m.objective],
               [w('Autorité demandeuse', 'السلطة الطالبة', 'Requesting authority'), m.authority],
               [w("Référence de l'ordre de mission", 'مرجع أمر المهمة', 'Mission order reference'), m.order_ref],
+              [w("Fondement d'emploi", 'أساس الاستخدام', 'Legal basis'), refs?.fondements.find((o) => o.value === m.fondement_emploi)?.label],
+              m.authorization_ref && [w("Référence de l'autorisation", 'مرجع الترخيص', 'Authorisation reference'), m.authorization_ref],
+              m.delegate && [w('Délégataire', 'المفوض', 'Delegate'), refs?.delegates.find((o) => o.value === m.delegate)?.label],
+              [w('Confidentialité', 'السرية', 'Confidentiality'), CONFIDENTIALITY.find((o) => o.value === m.confidentialite)?.label],
               [w('Unité concernée', 'الوحدة المعنية', 'Unit'), m.unit],
               [w('Région', 'الجهة', 'Region'), m.region_name],
               [w('Préfecture ou province', 'العمالة أو الإقليم', 'Prefecture or province'), m.province_name],
               [w('Commune', 'الجماعة', 'Commune'), m.commune],
               [w('Lieu de mission', 'مكان المهمة', 'Mission site'), m.place],
+              position && [w('Position', 'الموقع', 'Position'), `${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`],
               [w('Début', 'البداية', 'Start'), when(m.start_at)],
               [w('Fin', 'النهاية', 'End'), when(m.end_at)],
               [w('Durée', 'المدة', 'Duration'), duration(m.start_at, m.end_at, w)],
               [w('Validation', 'المصادقة', 'Approval'), m.validation ? `${m.validation.by} · ${when(m.validation.at)}` : 'Non validée'],
-            ]}
+              m.minister_consultation && [
+                w('Consultation du ministre', 'استشارة الوزير', 'Minister consultation'),
+                `${when(m.minister_consultation.consulte_le)} · ${m.minister_consultation.interlocuteur}`,
+              ],
+              !internal && [w('Observations', 'ملاحظات', 'Notes'), m.notes],
+            ].filter(Boolean)}
           />
+          {position && <PositionMap elements={m.elements} position={position} label={m.place} />}
+          </>
         )}
 
-        {tab === 'personnel' && (
-          <PersonnelTab mission={m} locked={locked} onChange={setMission} by={by} w={w} />
+        {current === 'personnel' && (
+          <PersonnelTab mission={m} functions={refs?.functions || []} locked={assignLocked} onChange={setMission} w={w} />
         )}
 
-        {tab === 'logistique' && <LogistiqueTab mission={m} locked={locked} onChange={setMission} by={by} w={w} />}
+        {current === 'logistique' && (
+          <LogistiqueTab mission={m} vehicleTypes={refs?.vehicleTypes || []} catalog={refs?.catalog || []} locked={assignLocked} onChange={setMission} w={w} />
+        )}
 
-        {tab === 'documents' && (
+        {current === 'documents' && (
           <>
             <h3>{w('Ordre de mission', 'أمر المهمة', 'Mission order')}</h3>
             {m.order_file ? (
-              <DocRow doc={m.order_file} onOpen={setDoc} w={w} />
+              <DocRow doc={m.order_file} onOpen={openDoc} w={w} />
             ) : (
               <Empty>{w('Aucun ordre de mission joint.', 'لا يوجد أمر مهمة مرفق.', 'No mission order attached.')}</Empty>
             )}
             <h3>{w('Pièces jointes', 'المرفقات', 'Attachments')}</h3>
             {m.attachments?.length ? (
-              m.attachments.map((d, i) => <DocRow key={d.name + i} doc={d} onOpen={setDoc} w={w} />)
+              m.attachments.map((d) => <DocRow key={d.id} doc={d} onOpen={openDoc} w={w} />)
             ) : (
               <Empty>{w('Aucune pièce jointe.', 'لا توجد مرفقات.', 'No attachments.')}</Empty>
             )}
@@ -168,32 +203,33 @@ export default function MissionDetailPage() {
           </>
         )}
 
-        {tab === 'compte-rendu' && <ReportTab mission={m} role={actor.role} actor={actor} onChange={setMission} />}
+        {current === 'compte-rendu' && <ReportTab mission={m} onChange={setMission} />}
 
-        {tab === 'historique' && <HistoryTab history={m.history} />}
+        {current === 'historique' && <HistoryTab history={m.history} />}
         </div>
       </Card>
 
       {doc && (
-        <Modal title={doc.name} onClose={() => setDoc(null)} wide>
-          {doc.url && doc.type?.startsWith('image/') ? (
-            <img className="missions-preview" src={doc.url} alt={doc.name} />
-          ) : doc.url && doc.type === 'application/pdf' ? (
-            <iframe className="missions-preview" src={doc.url} title={doc.name} />
-          ) : doc.url ? (
-            <p>
-              <a href={doc.url} download={doc.name}>
-                {w('Télécharger le fichier', 'تحميل الملف', 'Download file')}
-              </a>
+        <Modal title={doc.name} onClose={closeDoc} wide>
+          {doc.failure ? (
+            <p className="missions-error" role="alert">
+              {doc.failure}
             </p>
+          ) : !doc.local ? (
+            <Spinner />
           ) : (
-            <Empty>
-              {w(
-                'Document fictif de démonstration : aucun fichier réel à afficher.',
-                'وثيقة تجريبية: لا يوجد ملف حقيقي للعرض.',
-                'Demo document: no real file to display.',
+            <>
+              {doc.type.startsWith('image/') ? (
+                <img className="missions-preview" src={doc.local} alt={doc.name} />
+              ) : (
+                <iframe className="missions-preview" src={doc.local} title={doc.name} />
               )}
-            </Empty>
+              <p>
+                <a href={doc.local} download={doc.name}>
+                  {w('Télécharger le fichier', 'تحميل الملف', 'Download file')}
+                </a>
+              </p>
+            </>
           )}
           <p className="missions-hint">
             {doc.type || '—'} · {size(doc.size || 0)}

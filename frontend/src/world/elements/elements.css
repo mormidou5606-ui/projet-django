@@ -1,0 +1,139 @@
+/* Carte d'une mission : palette d'éléments 3D à gauche, liste des éléments posés dessous. */
+.position-3d {
+  position: relative;
+  margin-top: 10px;
+}
+.position-3d-carte {
+  height: clamp(480px, 78vh, 900px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+/* Plein écran : la palette et la liste restent accessibles. */
+.position-3d:fullscreen {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  background: var(--card);
+}
+.position-3d:fullscreen .position-3d-carte {
+  flex: 1;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+.position-3d:fullscreen .el-liste {
+  padding: 0 10px 10px;
+}
+.el-palette {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 10px;
+  display: grid;
+  gap: 6px;
+  width: 92px;
+  padding: 8px;
+  color: var(--text);
+  text-align: center;
+  font-size: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.el-palette button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px;
+  color: inherit;
+  font: 600 11px/1.3 inherit;
+  font-family: inherit;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: grab;
+}
+.el-palette button[aria-pressed='true'] {
+  outline: 2px solid #1f5a3d;
+}
+.el-palette img {
+  width: 56px;
+  height: 56px;
+}
+.el-aide {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 50%;
+  max-width: calc(100% - 270px);
+  padding: 7px 12px;
+  color: #fff;
+  font-size: 12.5px;
+  background: #173f2ce6;
+  border-radius: 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+/* Zone invisible sur un modèle : la glisser le déplace. */
+.el-zone {
+  cursor: move;
+}
+.el-loin .el-zone {
+  display: none;
+}
+/* De près, les modèles montrent la mission : l'épingle s'efface. */
+.el-pres .maplibregl-marker:not(.el-zone) {
+  display: none;
+}
+.el-liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.el-liste li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.el-liste button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.el-liste button:hover {
+  background: var(--border);
+}
+@media (max-width: 700px) {
+  .el-palette {
+    width: 64px;
+    padding: 5px;
+  }
+  .el-palette > b {
+    display: none;
+  }
+  .el-palette img {
+    width: 40px;
+    height: 40px;
+  }
+  .el-aide {
+    top: auto;
+    bottom: 34px;
+    width: calc(100% - 24px);
+    max-width: none;
+  }
+}

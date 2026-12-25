@@ -1,41 +1,39 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ClipboardList, Search, SlidersHorizontal, Download, Plus, ChevronDown, Loader2 } from 'lucide-react'
+import { ClipboardList, Search, SlidersHorizontal, Plus, ChevronDown, Loader2 } from 'lucide-react'
 import { TitleBand } from '../../components/System'
 import { toast } from '../../components/toastStore'
-import { useMissionActor } from '../hooks/useMissionActor'
+import { download } from '../../download'
+import { useReferentials } from '../hooks/useReferentials'
 import { ErrorState, ListSkeleton } from '../components/common'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
-import { downloadCsv, formatDate, nowStamp } from '../utils'
+import { nowStamp } from '../utils'
+import ExportMenu from '../components/ExportMenu'
 import MissionKpis from '../components/MissionKpis'
 import MissionFilters from '../components/MissionFilters'
 import MissionsTable from '../components/MissionsTable'
 import Pagination from '../components/Pagination'
 import {
-  MISSION_TYPES,
   MISSION_STATUSES,
+  exportParams,
   listMissions,
   deleteMission,
   filterMissions,
   inGroup,
   missionStats,
-  statusLabel,
 } from '../services/missionsService'
 import { can } from '../services/missionPermissions'
 import '../missions.css'
 
 // Module « Gestion des missions » — Forces Auxiliaires.
-// Liste : KPI, onglets par phase, recherche, filtres, tri, export CSV et pagination (données fictives).
+// Liste : KPI, onglets par phase, recherche, filtres, tri, export et pagination.
 const EMPTY = { term: '', type: '', status: '', unit: '', from: '', to: '' }
-const typeOf = (v) => MISSION_TYPES.find((o) => o.value === v)
-const typeLabel = (v) => typeOf(v)?.short || typeOf(v)?.label || v
 const statusRank = (v) => MISSION_STATUSES.findIndex((o) => o.value === v)
 const SORT_VALUE = {
-  type: (m) => typeLabel(m.type),
   staff: (m) => Number(m.staff) || 0,
   status: (m) => statusRank(m.status),
 }
-const sortValue = (m, key) => (SORT_VALUE[key] ? SORT_VALUE[key](m) : String(m[key] ?? ''))
+const sortValue = (m, key, typeLabel) => (key === 'type' ? typeLabel(m.type) : SORT_VALUE[key] ? SORT_VALUE[key](m) : String(m[key] ?? ''))
 
 export default function MissionsPage() {
   const [rows, setRows] = useState(null)
@@ -52,14 +50,20 @@ export default function MissionsPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const created = location.state?.created
-  const actor = useMissionActor()
-  const { role } = actor
+  const { refs, error: refsError, retry } = useReferentials()
+  const rights = refs?.rights
+  const types = useMemo(() => refs?.types || [], [refs])
+  const typeLabel = useMemo(() => {
+    const labels = new Map(types.map((o) => [o.value, o.short || o.label]))
+    return (v) => labels.get(v) || v
+  }, [types])
 
   // États : chargement (rows === null), erreur, vide (tableau) et succès (notices).
   const fetchRows = () => listMissions().then(setRows, (e) => setError(e.message || 'Chargement des missions impossible.'))
   const load = () => {
     setError('')
     fetchRows()
+    if (refsError) retry()
   }
   useEffect(() => {
     fetchRows()
@@ -82,11 +86,16 @@ export default function MissionsPage() {
     if (!sort.key) return list
     const dir = sort.dir === 'asc' ? 1 : -1
     return [...list].sort((a, b) => {
-      const x = sortValue(a, sort.key),
-        y = sortValue(b, sort.key)
+      const x = sortValue(a, sort.key, typeLabel),
+        y = sortValue(b, sort.key, typeLabel)
       return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'fr')) * dir
     })
-  }, [filtered, group, sort])
+  }, [filtered, group, sort, typeLabel])
+  // Unités présentes dans la liste : l'utilisateur ne filtre que sur ce qu'il voit.
+  const units = useMemo(
+    () => [...new Map((rows || []).map((m) => [m.unit_id, m.unit]))].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'fr')),
+    [rows],
+  )
   const pages = Math.max(1, Math.ceil(shown.length / size))
   const current = Math.min(page, pages)
   const visible = shown.slice((current - 1) * size, current * size)
@@ -105,7 +114,7 @@ export default function MissionsPage() {
     if (!window.confirm(`Supprimer « ${row.reference} — ${row.title} » ?`)) return
     setBusyId(row.id)
     try {
-      await deleteMission(row.id, actor)
+      await deleteMission(row.id)
       setRows(await listMissions())
       toast(`Mission ${row.reference} supprimée.`)
     } catch (e) {
@@ -114,22 +123,16 @@ export default function MissionsPage() {
       setBusyId(null)
     }
   }
-  const exportCsv = () =>
-    downloadCsv(
-      `missions-${nowStamp().slice(0, 10)}.csv`,
-      [
-        { label: 'Référence', value: (m) => m.reference },
-        { label: 'Intitulé', value: (m) => m.title },
-        { label: 'Type de mission', value: (m) => typeOf(m.type)?.label || m.type },
-        { label: 'Unité concernée', value: (m) => m.unit },
-        { label: 'Lieu', value: (m) => m.location },
-        { label: 'Effectif', value: (m) => m.staff },
-        { label: 'Début', value: (m) => formatDate(m.start_date) },
-        { label: 'Fin', value: (m) => formatDate(m.end_date) },
-        { label: 'Statut', value: (m) => statusLabel(m.status) },
-      ],
-      shown,
-    )
+  // Fichier produit par le serveur, avec les filtres affichés : il ne contient que
+  // les missions que l'utilisateur a le droit d'exporter.
+  const exportFile = async (format) => {
+    try {
+      await download('/missions/export/', exportParams(criteria, group, format), `missions-${nowStamp().slice(0, 10)}.${format}`)
+      toast('Export terminé.')
+    } catch (e) {
+      toast(e.message, { tone: 'error' })
+    }
+  }
 
   return (
     <div className="studio missions">
@@ -150,15 +153,13 @@ export default function MissionsPage() {
         <button type="button" className="mh-btn" aria-pressed={advanced} onClick={() => setAdvanced(!advanced)}>
           <SlidersHorizontal size={16} /> Filtres
         </button>
-        <button type="button" className="mh-btn" onClick={exportCsv} disabled={!shown.length}>
-          <Download size={16} /> Export
-        </button>
-        <button type="button" className="mh-btn mh-primary" disabled={!can(role, 'create')} onClick={() => navigate('/missions/nouvelle')}>
+        {can(rights, 'export') && <ExportMenu disabled={!shown.length} onExport={exportFile} />}
+        <button type="button" className="mh-btn mh-primary" disabled={!can(rights, 'create')} onClick={() => navigate('/missions/nouvelle')}>
           <Plus size={16} /> Nouvelle mission
         </button>
       </TitleBand>
 
-      {error && <ErrorState message={error} onRetry={load} />}
+      {(error || refsError) && <ErrorState message={error || refsError} onRetry={load} />}
       {!rows ? (
         !error && <ListSkeleton />
       ) : (
@@ -190,6 +191,8 @@ export default function MissionsPage() {
             }}
             group={group}
             onGroup={changeGroup}
+            types={types}
+            units={units}
             counts={counts}
             active={active}
           />
@@ -201,9 +204,9 @@ export default function MissionsPage() {
               sort={sort}
               onSort={toggleSort}
               onView={(r) => navigate(`/missions/${r.id}`)}
-              onEdit={can(role, 'edit') ? (r) => navigate(`/missions/${r.id}/modifier`) : undefined}
-              onDelete={can(role, 'delete') ? remove : undefined}
-              empty="Aucune mission ne correspond aux critères."
+              onEdit={can(rights, 'edit') ? (r) => navigate(`/missions/${r.id}/modifier`) : undefined}
+              onDelete={can(rights, 'delete') ? remove : undefined}
+              empty={rows.length ? 'Aucune mission ne correspond aux critères.' : 'Aucune mission dans votre périmètre.'}
             />
             <Pagination
               page={current}

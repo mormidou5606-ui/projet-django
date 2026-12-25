@@ -1,29 +1,26 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Truck, PackagePlus, PencilLine, Trash2, Loader2 } from 'lucide-react'
-import { Badge, Modal, inputStyle, btnPrimary, btnGhost } from '../../components/ui'
+import { Badge, Modal, Spinner, inputStyle, btnPrimary, btnGhost } from '../../components/ui'
 import { toast } from '../../components/toastStore'
 import {
-  FLEET,
-  CATALOG,
-  VEHICLE_TYPES,
-  MISSION_UNITS,
   MATERIAL_CONDITIONS,
-  vehicleAvailability,
+  listVehicles,
+  loadAvailability,
   vehicleStatus,
-  materialAvailable,
   assignVehicles,
   removeVehicle,
   saveMaterial,
   removeMaterial,
 } from '../services/missionsService'
-import { Empty } from './common'
+import { Empty, ErrorState } from './common'
+import { useResource } from '../../hooks/useResource'
 import { btnDanger as danger } from '../utils'
 
-const typeLabel = (t) => VEHICLE_TYPES.find((v) => v.value === t)?.label || t
+const labelOf = (types, t) => types.find((v) => v.value === t)?.label || t
 const STATUS_COLORS = { maintenance: '#d65353', a_verifier: '#c59a3d', bon: '#398466', hors_service: '#d65353' }
 
 // Onglet Logistique : besoins prévus, véhicules et matériel affectés.
-export default function LogistiqueTab({ mission: m, locked, onChange, by, w }) {
+export default function LogistiqueTab({ mission: m, vehicleTypes, catalog, locked, onChange, w }) {
   const [modal, setModal] = useState(null) // 'vehicle' | {item} | 'material'
   const [error, setError] = useState('')
   // Opération asynchrone : état « en cours » pour les boutons, toast en cas de succès.
@@ -44,12 +41,14 @@ export default function LogistiqueTab({ mission: m, locked, onChange, by, w }) {
   }
   const open = (v) => (setError(''), setModal(v))
 
-  const needs = VEHICLE_TYPES.filter((v) => Number(m.vehicles?.[v.value]) > 0)
-  const cars = m.vehicle_ids.map((id) => FLEET[id - 1])
+  const typeLabel = (t) => labelOf(vehicleTypes, t)
+  const needs = vehicleTypes.filter((v) => Number(m.vehicles?.[v.value]) > 0)
+  const cars = m.assigned_vehicles
   const statusLabel = {
     disponible: w('Disponible', 'متاح', 'Available'),
     en_mission: w('En mission', 'في مهمة', 'On mission'),
     maintenance: w('En maintenance', 'في الصيانة', 'Under maintenance'),
+    hors_service: w('Hors service', 'خارج الخدمة', 'Out of service'),
   }
   const condLabel = (c) => ({ bon: w('Bon état', 'حالة جيدة', 'Good'), a_verifier: w('À vérifier', 'للتحقق', 'To check'), hors_service: w('Hors service', 'معطل', 'Out of service') })[c]
 
@@ -97,7 +96,7 @@ export default function LogistiqueTab({ mission: m, locked, onChange, by, w }) {
             </thead>
             <tbody>
               {cars.map((v) => {
-                const s = vehicleStatus(v)
+                const s = vehicleStatus(v, m)
                 return (
                   <tr key={v.id}>
                     <td className="missions-mono">{v.plate}</td>
@@ -113,7 +112,7 @@ export default function LogistiqueTab({ mission: m, locked, onChange, by, w }) {
                           type="button"
                           style={danger}
                           aria-label={w('Retirer', 'سحب', 'Remove') + ' — ' + v.plate}
-                          onClick={() => window.confirm(w(`Retirer le véhicule ${v.plate} ?`, `سحب المركبة ${v.plate}؟`, `Remove vehicle ${v.plate}?`)) && run(removeVehicle(m.id, v.id, by))}
+                          onClick={() => window.confirm(w(`Retirer le véhicule ${v.plate} ?`, `سحب المركبة ${v.plate}؟`, `Remove vehicle ${v.plate}?`)) && run(removeVehicle(m, v.id))}
                         >
                           <Trash2 size={13} />
                         </button>
@@ -134,7 +133,7 @@ export default function LogistiqueTab({ mission: m, locked, onChange, by, w }) {
           {w('Matériel affecté', 'العتاد المخصص', 'Assigned equipment')} ({m.materials.length})
         </h3>
         {!locked && (
-          <button type="button" style={btnPrimary} disabled={m.materials.length >= CATALOG.length} onClick={() => open('material')}>
+          <button type="button" style={btnPrimary} disabled={catalog.every((c) => m.materials.some((x) => x.item_id === c.id))} onClick={() => open('material')}>
             <PackagePlus size={15} /> {w('Affecter du matériel', 'تخصيص عتاد', 'Assign equipment')}
           </button>
         )}
@@ -154,7 +153,7 @@ export default function LogistiqueTab({ mission: m, locked, onChange, by, w }) {
             </thead>
             <tbody>
               {m.materials.map((x) => {
-                const item = CATALOG[x.item_id - 1]
+                const item = x
                 return (
                   <tr key={x.item_id}>
                     <td>{item.name}</td>
@@ -173,7 +172,7 @@ export default function LogistiqueTab({ mission: m, locked, onChange, by, w }) {
                           type="button"
                           style={danger}
                           aria-label={w('Retirer', 'سحب', 'Remove') + ' — ' + item.name}
-                          onClick={() => window.confirm(w(`Retirer « ${item.name} » ?`, `سحب « ${item.name} »؟`, `Remove "${item.name}"?`)) && run(removeMaterial(m.id, x.item_id, by))}
+                          onClick={() => window.confirm(w(`Retirer « ${item.name} » ?`, `سحب « ${item.name} »؟`, `Remove "${item.name}"?`)) && run(removeMaterial(m, x.item_id))}
                         >
                           <Trash2 size={13} />
                         </button>
@@ -197,36 +196,43 @@ export default function LogistiqueTab({ mission: m, locked, onChange, by, w }) {
       {modal === 'vehicle' && (
         <AssignVehicleModal
           mission={m}
+          vehicleTypes={vehicleTypes}
           w={w}
           error={error}
           statusLabel={statusLabel}
           onClose={() => setModal(null)}
           busy={busy}
-          onSubmit={(ids) => run(assignVehicles(m.id, ids, by)).then((ok) => ok && setModal(null))}
+          onSubmit={(ids) => run(assignVehicles(m, ids)).then((ok) => ok && setModal(null))}
         />
       )}
       {modal && modal !== 'vehicle' && (
         <MaterialModal
           mission={m}
           line={modal.line}
+          catalog={catalog}
           w={w}
           error={error}
           condLabel={condLabel}
           onClose={() => setModal(null)}
           busy={busy}
-          onSubmit={(line) => run(saveMaterial(m.id, line, by)).then((ok) => ok && setModal(null))}
+          onSubmit={(line) => run(saveMaterial(m, line)).then((ok) => ok && setModal(null))}
         />
       )}
     </>
   )
 }
 
-function AssignVehicleModal({ mission, w, error, busy, statusLabel, onClose, onSubmit }) {
-  const availability = useMemo(() => vehicleAvailability(mission.id), [mission])
+const loadChoices = (id) => Promise.all([listVehicles(), loadAvailability(id)]).then(([fleet, { vehicles }]) => ({ fleet, availability: vehicles }))
+
+function AssignVehicleModal({ mission, vehicleTypes, w, error, busy, statusLabel, onClose, onSubmit }) {
+  const { data, error: loadError } = useResource(loadChoices, mission.id)
+  const fleet = data?.fleet || []
+  const units = [...new Set([mission.unit, ...fleet.map((v) => v.unit)])].sort((a, b) => a.localeCompare(b, 'fr'))
+  const typeLabel = (t) => labelOf(vehicleTypes, t)
   const [unit, setUnit] = useState(mission.unit)
   const [type, setType] = useState('')
   const [picked, setPicked] = useState([])
-  const list = FLEET.filter((v) => (!unit || v.unit === unit) && (!type || v.type === type))
+  const list = fleet.filter((v) => (!unit || v.unit === unit) && (!type || v.type === type))
   const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
   return (
     <Modal title={w('Affecter un véhicule', 'تخصيص مركبة', 'Assign a vehicle')} onClose={onClose} wide>
@@ -234,16 +240,16 @@ function AssignVehicleModal({ mission, w, error, busy, statusLabel, onClose, onS
         <div className="missions-modal-tools">
           <select style={inputStyle} value={unit} onChange={(e) => setUnit(e.target.value)} aria-label={w('Unité', 'الوحدة', 'Unit')}>
             <option value="">{w('Toutes les unités', 'كل الوحدات', 'All units')}</option>
-            {MISSION_UNITS.map((u) => <option key={u}>{u}</option>)}
+            {units.map((u) => <option key={u}>{u}</option>)}
           </select>
           <select style={inputStyle} value={type} onChange={(e) => setType(e.target.value)} aria-label={w('Type', 'النوع', 'Type')}>
             <option value="">{w('Tous les types', 'كل الأنواع', 'All types')}</option>
-            {VEHICLE_TYPES.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}
+            {vehicleTypes.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}
           </select>
         </div>
         <div className="missions-pick">
           {list.map((v) => {
-            const s = availability[v.id]
+            const s = data.availability[v.id] || { state: 'hors_service' }
             const off = s.state !== 'free'
             return (
               <div key={v.id} className="missions-pick-row" data-off={off || undefined} data-on={picked.includes(v.id) || undefined}>
@@ -259,12 +265,14 @@ function AssignVehicleModal({ mission, w, error, busy, statusLabel, onClose, onS
                   </span>
                 </label>
                 {s.state === 'assigned' && <em>{w('Déjà affecté', 'مخصص مسبقا', 'Already assigned')}</em>}
-                {s.state === 'maintenance' && <em>{statusLabel.maintenance}</em>}
-                {s.state === 'busy' && <em>{w('Indisponible', 'غير متاح', 'Unavailable')} · {s.ref}</em>}
+                {statusLabel[s.state] && <em>{statusLabel[s.state]}</em>}
+                {s.state === 'busy' && <em>{w('Indisponible', 'غير متاح', 'Unavailable')} {s.ref && ` · ${s.ref}`}</em>}
               </div>
             )
           })}
-          {!list.length && <p className="missions-empty-state">{w('Aucun véhicule trouvé.', 'لم يتم العثور على أي مركبة.', 'No vehicle found.')}</p>}
+          {!data && !loadError && <Spinner />}
+          {loadError && <ErrorState message={loadError} />}
+          {data && !list.length && <p className="missions-empty-state">{w('Aucun véhicule trouvé.', 'لم يتم العثور على أي مركبة.', 'No vehicle found.')}</p>}
         </div>
         {error && <p className="missions-error" role="alert">{error}</p>}
         <footer className="missions-actions missions-modal-foot">
@@ -279,13 +287,14 @@ function AssignVehicleModal({ mission, w, error, busy, statusLabel, onClose, onS
   )
 }
 
-function MaterialModal({ mission, line, w, error, busy, condLabel, onClose, onSubmit }) {
+function MaterialModal({ mission, line, catalog, w, error, busy, condLabel, onClose, onSubmit }) {
   const taken = new Set(mission.materials.map((x) => x.item_id))
-  const choices = line ? CATALOG.filter((c) => c.id === line.item_id) : CATALOG.filter((c) => !taken.has(c.id))
+  const choices = line ? catalog.filter((c) => c.id === line.item_id) : catalog.filter((c) => !taken.has(c.id))
   const [form, setForm] = useState(line || { item_id: choices[0]?.id, planned: 1, assigned: 0, condition: 'bon' })
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
-  const item = CATALOG.find((c) => c.id === Number(form.item_id))
-  const available = item ? materialAvailable(mission.id, item.id) : 0
+  const item = catalog.find((c) => c.id === Number(form.item_id)) || (line && { id: line.item_id, name: line.name, category: line.category })
+  const { data, error: loadError } = useResource(loadAvailability, mission.id)
+  const available = data?.materials[item?.id] ?? 0
   const field = { ...inputStyle, width: '100%' }
   return (
     <Modal
@@ -312,7 +321,7 @@ function MaterialModal({ mission, line, w, error, busy, condLabel, onClose, onSu
           </label>
         )}
         <p className="missions-hint">
-          {item?.category} · {w('Disponible sur la période', 'المتاح خلال الفترة', 'Available for the period')} : <b>{available}</b> / {item?.stock}
+          {item?.category} · {w('Disponible sur la période', 'المتاح خلال الفترة', 'Available for the period')} : <b>{data ? available : '…'}</b> / {item?.stock ?? '—'}
         </p>
         <div className="missions-modal-grid">
           <label className="missions-modal-field">
@@ -334,11 +343,11 @@ function MaterialModal({ mission, line, w, error, busy, condLabel, onClose, onSu
             </select>
           </label>
         </div>
-        {error && <p className="missions-error" role="alert">{error}</p>}
+        {(error || loadError) && <p className="missions-error" role="alert">{error || loadError}</p>}
         <footer className="missions-actions missions-modal-foot">
           <button type="button" style={btnGhost} onClick={onClose}>{w('Annuler', 'إلغاء', 'Cancel')}</button>
           <span />
-          <button type="submit" style={btnPrimary} disabled={!item || busy} aria-busy={busy || undefined}>
+          <button type="submit" style={btnPrimary} disabled={!item || !data || busy} aria-busy={busy || undefined}>
             {busy && <Loader2 size={15} className="mi-spin" aria-hidden="true" />}
             <PackagePlus size={15} /> {w('Enregistrer', 'حفظ', 'Save')}
           </button>

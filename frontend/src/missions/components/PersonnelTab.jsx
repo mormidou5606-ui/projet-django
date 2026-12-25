@@ -1,25 +1,25 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { UserPlus, Crown, PencilLine, UserMinus, Loader2 } from 'lucide-react'
-import { Badge, Modal, inputStyle, btnPrimary, btnGhost } from '../../components/ui'
+import { Badge, Modal, Spinner, inputStyle, btnPrimary, btnGhost } from '../../components/ui'
 import { toast } from '../../components/toastStore'
 import {
-  ROSTER,
-  FUNCTIONS,
-  MISSION_UNITS,
+  CHIEF,
   agentName,
-  personnelAvailability,
+  listAgents,
+  loadAvailability,
   assignPersonnel,
   updatePersonnel,
   setChief,
   removePersonnel,
 } from '../services/missionsService'
-import { Empty, Facts } from './common'
+import { Empty, ErrorState, Facts } from './common'
+import { useResource } from '../../hooks/useResource'
 import { btnDanger } from '../utils'
 
 const norm = (s) => String(s).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
 
 // Onglet Personnel : effectifs, tableau des affectations, modales d'affectation.
-export default function PersonnelTab({ mission: m, locked, onChange, by, w }) {
+export default function PersonnelTab({ mission: m, functions, locked, onChange, w }) {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(null)
   const [error, setError] = useState('')
@@ -40,14 +40,15 @@ export default function PersonnelTab({ mission: m, locked, onChange, by, w }) {
       .finally(() => setBusy(false))
   }
 
-  const rows = m.personnel.map((p) => ({ ...ROSTER[p.agent_id - 1], role: p.role }))
+  const rows = m.personnel
+  const chief = rows.find((a) => a.id === m.chief_id)
   const remaining = Number(m.staff) - rows.length
 
   return (
     <>
       <Facts
         items={[
-          [w('Chef de mission', 'رئيس المهمة', 'Mission leader'), m.chief_id ? m.chief : `${m.chief || '—'} ${w('(non affecté)', '(غير معين)', '(not assigned)')}`],
+          [w('Chef de mission', 'رئيس المهمة', 'Mission leader'), chief ? agentName(chief) : `${m.chief || '—'} ${w('(non affecté)', '(غير معين)', '(not assigned)')}`],
           [w('Effectif prévu', 'العدد المتوقع', 'Planned staff'), m.staff],
           [w('Effectif affecté', 'العدد المعين', 'Assigned staff'), `${rows.length} / ${m.staff}`],
         ]}
@@ -89,7 +90,7 @@ export default function PersonnelTab({ mission: m, locked, onChange, by, w }) {
                   {!locked && (
                     <td className="missions-row-actions">
                       {a.id !== m.chief_id && (
-                        <button type="button" style={btnGhost} onClick={() => run(setChief(m.id, a.id, by))} aria-label={w('Désigner chef de mission', 'تعيين رئيس المهمة', 'Make mission leader') + ' — ' + agentName(a)}>
+                        <button type="button" style={btnGhost} onClick={() => run(setChief(m, a.id))} aria-label={w('Désigner chef de mission', 'تعيين رئيس المهمة', 'Make mission leader') + ' — ' + agentName(a)}>
                           <Crown size={13} /> {w('Chef', 'رئيس', 'Leader')}
                         </button>
                       )}
@@ -100,7 +101,7 @@ export default function PersonnelTab({ mission: m, locked, onChange, by, w }) {
                         type="button"
                         style={btnDanger}
                         aria-label={w('Retirer', 'سحب', 'Remove') + ' — ' + agentName(a)}
-                        onClick={() => window.confirm(w(`Retirer ${agentName(a)} de la mission ?`, `سحب ${agentName(a)} من المهمة؟`, `Remove ${agentName(a)}?`)) && run(removePersonnel(m.id, a.id, by))}
+                        onClick={() => window.confirm(w(`Retirer ${agentName(a)} de la mission ?`, `سحب ${agentName(a)} من المهمة؟`, `Remove ${agentName(a)}?`)) && run(removePersonnel(m, a.id))}
                       >
                         <UserMinus size={13} />
                       </button>
@@ -118,23 +119,26 @@ export default function PersonnelTab({ mission: m, locked, onChange, by, w }) {
       {adding && (
         <AssignPersonnelModal
           mission={m}
+          functions={functions}
           remaining={remaining}
           w={w}
           error={error}
           onClose={() => setAdding(false)}
           busy={busy}
-          onSubmit={(entries) => run(assignPersonnel(m.id, entries, by)).then((ok) => ok && setAdding(false))}
+          onSubmit={(entries) => run(assignPersonnel(m, entries)).then((ok) => ok && setAdding(false))}
         />
       )}
       {editing && (
         <Modal title={w('Modifier l’affectation', 'تعديل التعيين', 'Edit assignment') + ' — ' + agentName(editing)} onClose={() => setEditing(null)}>
           <EditRole
             agent={editing}
+            functions={functions}
+            busy={busy}
             w={w}
             error={error}
             onCancel={() => setEditing(null)}
             onSave={(role) =>
-              run(role === 'Chef de mission' ? setChief(m.id, editing.id, by) : updatePersonnel(m.id, editing.id, role, by)).then((ok) => ok && setEditing(null))
+              run(updatePersonnel(m, editing.id, role)).then((ok) => ok && setEditing(null))
             }
           />
         </Modal>
@@ -143,7 +147,7 @@ export default function PersonnelTab({ mission: m, locked, onChange, by, w }) {
   )
 }
 
-function EditRole({ agent, w, error, onCancel, onSave }) {
+function EditRole({ agent, functions, busy, w, error, onCancel, onSave }) {
   const [role, setRole] = useState(agent.role)
   return (
     <div className="missions-modal-body">
@@ -153,31 +157,35 @@ function EditRole({ agent, w, error, onCancel, onSave }) {
       <label className="missions-modal-field">
         {w('Fonction', 'المهمة', 'Role')}
         <select style={{ ...inputStyle, width: '100%' }} value={role} onChange={(e) => setRole(e.target.value)}>
-          {FUNCTIONS.map((f) => <option key={f}>{f}</option>)}
+          {functions.map((f) => <option key={f}>{f}</option>)}
         </select>
       </label>
       {error && <p className="missions-error" role="alert">{error}</p>}
       <footer className="missions-actions missions-modal-foot">
         <button type="button" style={btnGhost} onClick={onCancel}>{w('Annuler', 'إلغاء', 'Cancel')}</button>
         <span />
-        <button type="button" style={btnPrimary} onClick={() => onSave(role)}>{w('Enregistrer', 'حفظ', 'Save')}</button>
+        <button type="button" style={btnPrimary} disabled={busy} aria-busy={busy || undefined} onClick={() => onSave(role)}>{w('Enregistrer', 'حفظ', 'Save')}</button>
       </footer>
     </div>
   )
 }
 
-function AssignPersonnelModal({ mission, remaining, w, error, busy, onClose, onSubmit }) {
-  const availability = useMemo(() => personnelAvailability(mission.id), [mission])
+const loadChoices = (id) => Promise.all([listAgents(), loadAvailability(id)]).then(([agents, { personnel }]) => ({ agents, availability: personnel }))
+
+function AssignPersonnelModal({ mission, functions, remaining, w, error, busy, onClose, onSubmit }) {
+  const { data, error: loadError } = useResource(loadChoices, mission.id)
+  const agents = data?.agents || []
+  const units = [...new Set([mission.unit, ...agents.map((a) => a.unit)])].sort((a, b) => a.localeCompare(b, 'fr'))
   const [q, setQ] = useState('')
   const [unit, setUnit] = useState(mission.unit)
   const [picked, setPicked] = useState({})
-  const list = ROSTER.filter(
+  const list = agents.filter(
     (a) => (!unit || a.unit === unit) && (!q || norm(`${a.matricule} ${a.first_name} ${a.last_name} ${a.grade}`).includes(norm(q))),
   )
   const chosen = Object.entries(picked)
   const toggle = (a) =>
     setPicked(({ [a.id]: had, ...rest }) => (had ? rest : chosen.length >= remaining ? { ...rest } : { ...rest, [a.id]: 'Agent' }))
-  const state = (a) => availability[a.id]
+  const state = (a) => data.availability[a.id] || { state: 'inactive' }
   return (
     <Modal title={w('Affecter du personnel', 'تعيين أفراد', 'Assign staff')} onClose={onClose} wide>
       <div className="missions-modal-body">
@@ -185,7 +193,7 @@ function AssignPersonnelModal({ mission, remaining, w, error, busy, onClose, onS
           <input type="search" style={inputStyle} value={q} onChange={(e) => setQ(e.target.value)} placeholder={w('Matricule, nom ou grade…', 'الرقم أو الاسم أو الرتبة…', 'Service no., name or rank…')} aria-label={w('Rechercher', 'بحث', 'Search')} />
           <select style={inputStyle} value={unit} onChange={(e) => setUnit(e.target.value)} aria-label={w('Unité', 'الوحدة', 'Unit')}>
             <option value="">{w('Toutes les unités', 'كل الوحدات', 'All units')}</option>
-            {MISSION_UNITS.map((u) => <option key={u}>{u}</option>)}
+            {units.map((u) => <option key={u}>{u}</option>)}
           </select>
         </div>
         <p className="missions-hint">
@@ -205,7 +213,8 @@ function AssignPersonnelModal({ mission, remaining, w, error, busy, onClose, onS
                   </span>
                 </label>
                 {s.state === 'assigned' && <em>{w('Déjà affecté', 'معين مسبقا', 'Already assigned')}</em>}
-                {s.state === 'busy' && <em>{w('Indisponible', 'غير متاح', 'Unavailable')} · {s.ref}</em>}
+                {s.state === 'busy' && <em>{w('Indisponible', 'غير متاح', 'Unavailable')} {s.ref && ` · ${s.ref}`}</em>}
+                {s.state === 'inactive' && <em>{w('Pas en activité', 'ليس في الخدمة', 'Not on active duty')}</em>}
                 {picked[a.id] && (
                   <select
                     style={inputStyle}
@@ -213,13 +222,15 @@ function AssignPersonnelModal({ mission, remaining, w, error, busy, onClose, onS
                     aria-label={w('Fonction', 'المهمة', 'Role') + ' — ' + agentName(a)}
                     onChange={(e) => setPicked((p) => ({ ...p, [a.id]: e.target.value }))}
                   >
-                    {FUNCTIONS.filter((f) => f !== 'Chef de mission').map((f) => <option key={f}>{f}</option>)}
+                    {functions.filter((f) => f !== CHIEF).map((f) => <option key={f}>{f}</option>)}
                   </select>
                 )}
               </div>
             )
           })}
-          {!list.length && <p className="missions-empty-state">{w('Aucun agent trouvé.', 'لم يتم العثور على أي عون.', 'No staff found.')}</p>}
+          {!data && !loadError && <Spinner />}
+          {loadError && <ErrorState message={loadError} />}
+          {data && !list.length && <p className="missions-empty-state">{w('Aucun agent trouvé.', 'لم يتم العثور على أي عون.', 'No staff found.')}</p>}
         </div>
         {error && <p className="missions-error" role="alert">{error}</p>}
         <footer className="missions-actions missions-modal-foot">

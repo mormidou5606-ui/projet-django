@@ -68,7 +68,7 @@ export default function Login() {
   src="/logo_far_3d.png"
   width="150"
   height="150"
-  alt="Logo FAR"
+  alt="Logo des Forces Auxiliaires"
   style={{ objectFit: 'contain' }}
 />
           <span className="ma-country">{w('ROYAUME DU MAROC','المملكة المغربية','KINGDOM OF MOROCCO')}</span>

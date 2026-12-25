@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PlusCircle, PencilLine, RefreshCw, ShieldCheck, Users, UserMinus, XCircle, FileText, History } from 'lucide-react'
+import { PlusCircle, PencilLine, RefreshCw, ShieldCheck, Users, UserMinus, XCircle, FileText, History, Paperclip } from 'lucide-react'
 import { Empty } from './common'
 import { formatDateTime as when } from '../utils'
 
@@ -13,13 +13,15 @@ const KINDS = {
   validation: ['Validation', ShieldCheck],
   refus: ['Refus', XCircle],
   compte_rendu: ['Compte rendu', FileText],
+  document: ['Document', Paperclip],
+  urgence: ['Urgence', ShieldCheck],
 }
 const FILTERS = [
   ['', 'Tout'],
-  ['creation modification', 'Création et modifications'],
+  ['creation modification document', 'Création et modifications'],
   ['affectation retrait', 'Affectations et retraits'],
   ['statut', 'Statuts'],
-  ['validation refus compte_rendu', 'Validations et comptes rendus'],
+  ['validation refus compte_rendu urgence', 'Validations et comptes rendus'],
 ]
 
 export default function HistoryTab({ history }) {

@@ -1,0 +1,53 @@
+/* Fenêtres d'ajout, de modification et d'import des sites (hors de la carte) */
+.poi-form {
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
+}
+.poi-form p {
+  margin: 0;
+}
+.poi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.poi-form small {
+  font-weight: 500;
+}
+.poi-error,
+.poi-form small.poi-error {
+  color: #c24a4a;
+  font-weight: 600;
+}
+.poi-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.poi-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.poi-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.poi-report {
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.poi-report table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.poi-report th,
+.poi-report td {
+  padding: 6px 9px;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}

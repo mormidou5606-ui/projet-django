@@ -1,8 +1,9 @@
 // Référentiels du module « Gestion des missions » (listes de choix, libellés,
 // couleurs sémantiques, transitions de statut).
-// Intégration backend : ces listes pourront venir d'un endpoint de « choices » ;
-// les pages ne lisent que ce fichier (via missionsService).
+// Les listes gérées en base (types, unités, véhicules, fonctions, matériel,
+// fondements) viennent de l'API : voir loadReferentials() dans missionsService.
 
+// Libellés de secours, utilisés par la carte sans charger les référentiels.
 export const MISSION_TYPES = [
   { value: 'securisation_evenement', label: "Sécurisation d'événement", short: 'Événement' },
   { value: 'surveillance_frontaliere', label: 'Surveillance frontalière', short: 'Frontalière' },
@@ -39,18 +40,6 @@ export const STATUS_COLORS = {
   refuse: '#d65353',
 }
 
-export const MISSION_UNITS = [
-  "1er Groupe d'Intervention Rapide — Rabat",
-  "Compagnie Mobile d'Intervention — Casablanca",
-  'Commandement Provincial — Agadir Ida-Outanane',
-  "Groupe d'Intervention — Guelmim",
-  'Commandement Provincial — Laâyoune',
-  'Escadron Saharien — Dakhla',
-  'Commandement Provincial — Errachidia',
-  'Unité Mobile — Zone Sud',
-  'Commandement Provincial — Al Haouz',
-]
-
 export const MISSION_PRIORITIES = ['basse', 'normale', 'haute', 'urgente']
 
 export const REQUESTING_AUTHORITIES = [
@@ -62,35 +51,16 @@ export const REQUESTING_AUTHORITIES = [
   'Protection Civile — commandement régional',
 ]
 
-export const VEHICLE_TYPES = [
-  { value: 'tout_terrain', label: 'Véhicule tout-terrain 4x4' },
-  { value: 'transport_troupes', label: 'Camion de transport de troupes' },
-  { value: 'commandement', label: 'Véhicule de commandement' },
-  { value: 'ambulance', label: 'Ambulance' },
-  { value: 'citerne', label: 'Camion-citerne' },
-  { value: 'minibus', label: 'Minibus' },
+export const DEFAULT_BASIS = 'cmd_provincial'
+export const CONFIDENTIALITY = [
+  { value: 'normal', label: 'Normale' },
+  { value: 'restreint', label: 'Restreinte à la chaîne hiérarchique' },
 ]
-
-export const EQUIPMENT = [
-  'Radios portatives',
-  'Gilets pare-balles',
-  'Équipements de maintien de l’ordre',
-  'Jumelles de vision nocturne',
-  'Trousses de premiers secours',
-  'Groupe électrogène',
-  'Tentes et couvertures',
-  'Drone de surveillance',
-]
-
-export const FUNCTIONS = [
-  'Chef de mission',
-  'Adjoint au chef de mission',
-  'Chef de groupe',
-  'Responsable transmissions',
-  'Responsable logistique',
-  'Infirmier',
-  'Conducteur',
-  'Agent',
+export const CONTACT_MEANS = [
+  { value: 'telephone', label: 'Téléphone' },
+  { value: 'message', label: 'Message' },
+  { value: 'ecrit', label: 'Écrit' },
+  { value: 'autre', label: 'Autre' },
 ]
 
 export const MATERIAL_CONDITIONS = [
@@ -133,6 +103,7 @@ export const STATUS_ACTIONS = {
     reason: true,
     confirm: true,
   },
+  regulariser: { from: ['en_cours'], to: 'en_cours', label: 'Régulariser la mission', kind: 'validation' },
 }
 export const REPORT_STATUSES = [
   { value: 'brouillon', label: 'Brouillon' },

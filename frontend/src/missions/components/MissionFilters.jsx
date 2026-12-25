@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Filter, FilterX } from 'lucide-react'
-import { MISSION_TYPES, MISSION_UNITS } from '../services/missionsService'
 import { formatDate } from '../utils'
 
 const GROUP_TABS = [
@@ -67,7 +66,7 @@ function Period({ from, to, onChange }) {
 }
 
 // Onglets par phase + filtres rapides (type, unité, période).
-export default function MissionFilters({ value, onChange, onReset, group, onGroup, counts, active }) {
+export default function MissionFilters({ value, onChange, onReset, group, onGroup, counts, active, types, units }) {
   const set = (key) => (e) => onChange({ ...value, [key]: e.target.value })
   return (
     <div className="mf-bar">
@@ -79,19 +78,19 @@ export default function MissionFilters({ value, onChange, onReset, group, onGrou
         ))}
       </div>
       <div className="mf-quick">
-        <Select label="Type" value={value.type} text={MISSION_TYPES.find((o) => o.value === value.type)?.short || 'Tous'} onChange={set('type')}>
+        <Select label="Type" value={value.type} text={types.find((o) => o.value === value.type)?.short || 'Tous'} onChange={set('type')}>
           <option value="">Tous</option>
-          {MISSION_TYPES.map((o) => (
+          {types.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
           ))}
         </Select>
-        <Select label="Unité" value={value.unit} text={value.unit || 'Tous'} onChange={set('unit')}>
+        <Select label="Unité" value={value.unit} text={units.find((o) => o.value === value.unit)?.label || 'Tous'} onChange={set('unit')}>
           <option value="">Tous</option>
-          {MISSION_UNITS.map((u) => (
-            <option key={u} value={u}>
-              {u}
+          {units.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
             </option>
           ))}
         </Select>

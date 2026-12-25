@@ -1,0 +1,32 @@
+# Serveur web de production : HTTPS, fichiers du frontend et relais vers Django.
+# Depuis la racine du projet : caddy run --config deploy/Caddyfile
+# SITE : nom de domaine public. Caddy obtient et renouvelle le certificat.
+# Sur un réseau interne, ajouter `tls internal` : certificat local, à installer sur les postes.
+{$SITE:localhost} {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		Content-Security-Policy "frame-ancestors 'self'"
+		-Server
+	}
+	request_body {
+		max_size 12MB
+	}
+
+	@django path /api/* /admin /admin/*
+	handle @django {
+		reverse_proxy 127.0.0.1:{$PORT_DJANGO:8000}
+	}
+	# Fichiers réunis par `manage.py collectstatic` : frontend et Django Admin.
+	handle_path /assets/* {
+		root * backend/staticfiles
+		file_server
+	}
+	handle {
+		root * frontend/dist
+		try_files {path} /index.html
+		header /index.html Cache-Control no-cache
+		file_server
+	}
+}

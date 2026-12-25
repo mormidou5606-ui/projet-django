@@ -137,7 +137,7 @@ export default function Layout() {
     <div className="command-shell topnav-shell">
       <header className="topnav">
         <NavLink to="/globe" className="topnav-brand">
-          <img src="/assets/atlas-ma.svg" width="30" height="30" alt="" />
+          <img src="/logo_far_3d.png" width="44" height="44" alt="" />
           <span>
             <strong>Forces Auxiliaires</strong>
             <small>Prototype non officiel</small>

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node --test src/geo/math.test.js src/weather/field.test.js src/world/model.test.js src/workspace.test.js src/weather/time.test.js src/national.test.js src/missions/services/missionsService.test.js src/missions/services/missionValidation.test.js src/missions/services/missionDetail.test.js src/missions/services/missionAssignments.test.js src/missions/services/missionWorkflow.test.js",
+    "test": "node --test src/geo/math.test.js src/weather/field.test.js src/world/model.test.js src/workspace.test.js src/weather/time.test.js src/national.test.js src/missions/services/missionsService.test.js src/missions/services/missionValidation.test.js src/apiErrors.test.js src/world/fa/faPoi.test.js src/world/googleTiles.test.js src/world/elements/echelle.test.js",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview"
@@ -24,6 +24,7 @@
     "react-dom": "^19.3.1",
     "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.18.8",
+    "three": "^0.188.0",
     "tz-lookup": "^6.1.25"
   },
   "devDependencies": {

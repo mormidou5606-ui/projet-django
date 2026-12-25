@@ -1,4 +1,5 @@
 import { useRef, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import landUrl from './data/land.geojson?url'
 import riversUrl from './data/rivers.geojson?url'
 import communesUrl from './data/communes.geojson?url'
@@ -10,6 +11,8 @@ import contours from './data/contours.geojson?url'
 import atlas from '../geo/data/atlas.bin?url'
 import { elevation, pixel } from '../geo/math'
 import { wrap } from './model'
+import { useGoogleBase } from './useGoogleBase'
+import { ZOOM_MAX, ZOOM_VISIBLE } from './elements/echelle'
 import { useWords } from '../insights'
 import workerURL from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 ml.setWorkerUrl(workerURL)
@@ -46,12 +49,7 @@ function style() {
         18,
         'Esri · Maxar · Earthstar Geographics',
       ),
-      // Esri reference overlays: roads and place names over the satellite view
-      roads: tile(
-        'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
-        18,
-        'Esri',
-      ),
+      // Esri reference overlay: place names over the satellite view
       names: tile(
         'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
         18,
@@ -85,7 +83,6 @@ function style() {
       },
       layer('land', 'fill', { 'fill-color': '#39695f' }),
       raster('satellite'),
-      { ...raster('roads'), minzoom: 6 },
       // Place names from zoom 8; below that the app draws its own labels
       { ...raster('names'), minzoom: 8 },
       { ...raster('topo'), layout: { visibility: 'none' } },
@@ -225,9 +222,16 @@ function drawLabels(map, canvas, places, hydro, admin, local) {
 // Icônes des repères (SVG en ligne, couleur héritée).
 const MARK_ICON = {
   mission: '<path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z"/>',
-  unit: '<path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/>',
   poi: '<circle cx="12" cy="12" r="5"/>',
   custom: '<path d="M6 21V4h10l-2 4 2 4H6"/>',
+  'fa-inspection': '<path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z"/>',
+  'fa-commandement': '<path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/>',
+  'fa-administration': '<path d="M12 2l10 6v2H2V8zM4 11h3v7H4zm6.5 0h3v7h-3zM17 11h3v7h-3zM2 19h20v3H2z"/>',
+  'fa-unite': '<path d="M5 2h2v2h12l-3 4.5L19 13H7v9H5z"/>',
+  'fa-formation': '<path d="M12 3L1 9l11 6 9-4.9V17h2V9zM5 13.2V17c0 1.7 3.1 4 7 4s7-2.3 7-4v-3.8l-7 3.8z"/>',
+  'fa-service': '<path d="M5 2h10l5 5v15H5zm3 8v2h9v-2zm0 4v2h9v-2z" fill-rule="evenodd"/>',
+  'fa-sante': '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  'fa-social': '<path d="M12 3l10 9h-3v9h-5v-6h-4v6H5v-9H2z"/>',
 }
 const empty = { type: 'FeatureCollection', features: [] }
 export default function WorldMap(props) {
@@ -238,7 +242,9 @@ export default function WorldMap(props) {
   const [map, ready] = useState(null),
     [broken, fail] = useState(false),
     [height, altitude] = useState(null),
-    [missing, notify] = useState('')
+    [missing, notify] = useState(''),
+    [proche, approcher] = useState(false),
+    [bubble] = useState(() => document.createElement('div'))
   useEffect(() => {
     state.current = props
   })
@@ -255,13 +261,13 @@ export default function WorldMap(props) {
         center: [-9.598, 30.427],
         zoom: 11,
         minZoom: 0,
-        maxZoom: 18,
+        maxZoom: ZOOM_MAX,
         attributionControl: false,
         renderWorldCopies: false,
         dragRotate: false,
         touchPitch: false,
         maxPitch: 0,
-        canvasContextAttributes: { preserveDrawingBuffer: false },
+        canvasContextAttributes: { preserveDrawingBuffer: false, antialias: true },
       })
       m.addControl(
         new ml.AttributionControl({
@@ -308,6 +314,8 @@ export default function WorldMap(props) {
         )
       }
       m.on('move', draw)
+      // De près, les éléments 3D d'une mission remplacent son épingle.
+      m.on('zoom', () => approcher(m.getZoom() >= ZOOM_VISIBLE))
       m.on('moveend', () => {
         const c = m.getCenter()
         if (host.current) host.current.dataset.near = String(m.getZoom() >= 6.5)
@@ -400,14 +408,17 @@ export default function WorldMap(props) {
       map.off('move', showHeight)
     }
   }, [map])
-  const { base, places, layers, fly, pin, quakes, markers, zones, measure, tilt } = props
+  const { base, places, layers, fly, pin, quakes, markers, zones, measure, tilt, popup, elements } = props
+  const googleCredit = useGoogleBase(map, base === 'google', () => {
+    notify('Google Maps')
+    props.onBaseError()
+  })
   useEffect(() => {
     if (!map) return
     const show = (id, on) =>
       map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none')
     show('satellite', base === 'satellite')
-    show('roads', base === 'satellite')
-    show('names', base === 'satellite')
+    show('names', base === 'satellite' || base === 'google')
     show('topo', base === 'topo')
     show('regions', layers.regions)
     show('provinces', layers.admin)
@@ -493,15 +504,16 @@ export default function WorldMap(props) {
     return () => marker.remove()
   }, [map, pin])
   // Repères HTML (missions, unités, points d'intérêt, repères personnels).
-  const markKey = JSON.stringify((markers || []).map((k) => [k.id, k.lat, k.lng, k.label, k.active]))
+  const markKey = JSON.stringify((markers || []).map((k) => [k.id, k.lat, k.lng, k.label, k.active, k.modele]))
   useEffect(() => {
     if (!map) return
     const list = (state.current.markers || []).map((k) => {
       const el = document.createElement('button')
       el.type = 'button'
-      el.className = `gm-mk gm-mk-${k.kind}${k.active ? ' is-active' : ''}`
+      el.className = `gm-mk gm-mk-${k.kind}${k.active ? ' is-active' : ''}${k.modele ? ' gm-mk-3d' : ''}`
       el.title = k.title || k.label
       el.innerHTML = `<span class="gm-mk-pin"><svg viewBox="0 0 24 24" aria-hidden="true">${MARK_ICON[k.kind] || MARK_ICON.poi}</svg></span>`
+      if (k.color) el.style.setProperty('--fa', k.color)
       if (k.label) {
         const tag = document.createElement('span')
         tag.className = 'gm-mk-label'
@@ -516,6 +528,43 @@ export default function WorldMap(props) {
     })
     return () => list.forEach((mk) => mk.remove())
   }, [map, markKey])
+  // Éléments 3D : Three.js et les modèles ne sont chargés que si l'on s'approche d'une mission qui en a.
+  const layer3d = useRef(null)
+  const wanted = proche && Boolean(elements?.length)
+  const [ready3d, setReady3d] = useState(false)
+  useEffect(() => {
+    if (!map || !wanted || layer3d.current) return
+    let active = true
+    import('./elements/layer3d')
+      .then(({ createElementsLayer }) => {
+        if (!active || layer3d.current) return
+        layer3d.current = createElementsLayer()
+        map.addLayer(layer3d.current)
+        setReady3d(true)
+      })
+      .catch(() => active && notify('3D'))
+    return () => {
+      active = false
+    }
+  }, [map, wanted])
+  useEffect(() => {
+    if (ready3d) layer3d.current.setElements(elements || [])
+  }, [ready3d, elements])
+  // Popup d'un repère : MapLibre gère la position, React le contenu.
+  const { id: popupId, lat: popupLat, lng: popupLng } = popup || {}
+  useEffect(() => {
+    if (!map || !popupId) return
+    const box = new ml.Popup({ offset: 18, maxWidth: '300px', closeOnClick: false, className: 'gm-popup' })
+      .setLngLat([popupLng, popupLat])
+      .setDOMContent(bubble)
+      .addTo(map)
+    const closed = () => state.current.onPopupClose?.()
+    box.on('close', closed)
+    return () => {
+      box.off('close', closed)
+      box.remove()
+    }
+  }, [map, bubble, popupId, popupLat, popupLng])
   useEffect(() => {
     map?.getSource('gm-zones')?.setData(zones || empty)
   }, [map, zones])
@@ -533,14 +582,15 @@ export default function WorldMap(props) {
   useEffect(() => {
     if (!map) return
     if (tilt) {
-      map.setMaxPitch(70)
+      map.setMaxPitch(80)
       map.dragRotate.enable()
       try {
         map.setTerrain({ source: 'dem', exaggeration: 1.4 })
       } catch {
         /* relief indisponible : inclinaison seule */
       }
-      map.easeTo({ pitch: 58, duration: 900 })
+      // Un déplacement vers une mission incline déjà la carte.
+      if (!(state.current.fly?.pitch && map.isMoving())) map.easeTo({ pitch: 58, duration: 900 })
       return
     }
     try {
@@ -562,8 +612,17 @@ export default function WorldMap(props) {
   }, [map, tilt])
   return (
     <>
-      <div ref={host} className="earth-host" />
+      <div
+        ref={host}
+        className={'earth-host' + (proche ? ' est-proche' : '')}
+      />
       <canvas ref={ink} />
+      {popup && createPortal(popup.content, bubble)}
+      {googleCredit !== null && (
+        <div className="gm-google">
+          <b translate="no">Google Maps</b> {googleCredit}
+        </div>
+      )}
       {Number.isFinite(height) && (
         <div className="eg-alt">
           ＋<span>≈ {height} m</span>
@@ -578,7 +637,10 @@ export default function WorldMap(props) {
       {missing && (
         <button className="earth-issue" onClick={() => notify('')}>
           {missing} ·{' '}
-          {w('Couverture incomplète', 'تغطية ناقصة', 'Partial coverage')} ×
+          {missing === 'Google Maps'
+            ? w('Fond indisponible, Esri affiché', 'الخلفية غير متاحة، تم عرض Esri', 'Unavailable, showing Esri')
+            : w('Couverture incomplète', 'تغطية ناقصة', 'Partial coverage')}{' '}
+          ×
         </button>
       )}
     </>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronsUpDown, ChevronUp, ChevronDown, Eye, Pencil, MoreHorizontal, Trash2, Loader2 } from 'lucide-react'
 import { Badge } from '../../components/ui'
 import { formatDate } from '../utils'
-import { statusLabel, STATUS_COLORS } from '../services/missionsService'
+import { isDeletable, isEditable, statusLabel, STATUS_COLORS } from '../services/missionsService'
 
 // Menu « … » d'une ligne (actions secondaires).
 function RowMenu({ row, onView, onEdit, onDelete }) {
@@ -140,7 +140,7 @@ export default function MissionsTable({ rows, typeLabel, sort, onSort, onView, o
                     className="mt-act"
                     title="Modifier"
                     aria-label={`Modifier ${r.reference}`}
-                    disabled={!onEdit}
+                    disabled={!onEdit || !isEditable(r)}
                     onClick={() => onEdit?.(r)}
                   >
                     <Pencil size={15} />
@@ -150,7 +150,7 @@ export default function MissionsTable({ rows, typeLabel, sort, onSort, onView, o
                       <Loader2 size={16} className="mi-spin" />
                     </span>
                   ) : (
-                    <RowMenu row={r} onView={onView} onEdit={onEdit} onDelete={onDelete} />
+                    <RowMenu row={r} onView={onView} onEdit={isEditable(r) ? onEdit : undefined} onDelete={isDeletable(r) ? onDelete : undefined} />
                   )}
                 </div>
               </td>

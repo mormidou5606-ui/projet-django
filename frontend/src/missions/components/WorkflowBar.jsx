@@ -3,13 +3,15 @@ import { Check, Loader2 } from 'lucide-react'
 import { btnPrimary, btnGhost } from '../../components/ui'
 import ActionModal from './ActionModal'
 import { toast } from '../../components/toastStore'
-import { STATUS_ACTIONS, statusActions, actionBlocker, changeStatus, statusLabel } from '../services/missionsService'
+import ConsultationModal from './ConsultationModal'
+import { STATUS_ACTIONS, changeStatus, statusLabel } from '../services/missionsService'
+import { EMERGENCY } from '../services/missionValidation'
 import { can } from '../services/missionPermissions'
 import { btnDanger, formatDateTime as stamp } from '../utils'
 
 // Cycle de vie d'une mission : parcours, statut courant et actions autorisées.
 const PATH = ['planifiee', 'en_attente_validation', 'validee', 'en_cours', 'terminee']
-const PRIMARY = new Set(['soumettre', 'valider', 'demarrer', 'reprendre', 'cloturer'])
+const PRIMARY = new Set(['soumettre', 'valider', 'demarrer', 'reprendre', 'cloturer', 'regulariser'])
 const DANGER = new Set(['refuser', 'annuler'])
 
 const CONFIRM = {
@@ -31,16 +33,21 @@ const CONFIRM = {
 }
 
 
-export default function WorkflowBar({ mission: m, role, actor, onChange }) {
+// Les actions permises et leurs blocages viennent du serveur (m.actions).
+export default function WorkflowBar({ mission: m, onChange }) {
   const [pending, setPending] = useState(null)
   const [error, setError] = useState('')
   const [running, setRunning] = useState(null)
   const off = ['suspendue', 'annulee'].includes(m.status)
   // Position sur le parcours principal (une mission suspendue reste à l'étape « En cours »).
   const reached = m.status === 'suspendue' ? PATH.indexOf('en_cours') : PATH.indexOf(m.status)
-  const actions = statusActions(m).filter((a) => can(role, a))
+  const [consulting, setConsulting] = useState(false)
+  const actions = m.actions.map((a) => a.action)
+  const blockers = Object.fromEntries(m.actions.map((a) => [a.action, a.blocker]))
+  // Sans accès au volet sensible, l'utilisateur ne sait pas si la consultation existe : le serveur répond.
+  const canConsult = m.fondement_emploi === EMERGENCY && !m.minister_consultation && can(m.rights, 'edit') && !['terminee', 'annulee'].includes(m.status)
   const run = (action, reason) =>
-    changeStatus(m.id, action, { reason }, actor).then((next) => {
+    changeStatus(m, action, reason).then((next) => {
       setError('')
       onChange(next)
       toast(`${m.reference} : statut « ${statusLabel(next.status)} ».`)
@@ -58,10 +65,11 @@ export default function WorkflowBar({ mission: m, role, actor, onChange }) {
   const notes = [
     m.validation && ['ok', `Mission validée par ${m.validation.by} le ${stamp(m.validation.at)}.`],
     m.status === 'planifiee' && m.refusal && ['warn', `Refusée par ${m.refusal.by} le ${stamp(m.refusal.at)} — Motif : ${m.refusal.reason}`],
+    m.needs_regularization && ['warn', 'Mission d’urgence démarrée avant sa validation : elle doit être régularisée.'],
     m.suspension && ['warn', `Suspendue par ${m.suspension.by} le ${stamp(m.suspension.at)} — Motif : ${m.suspension.reason}`],
     m.cancellation && ['warn', `Annulée par ${m.cancellation.by} le ${stamp(m.cancellation.at)} — Motif : ${m.cancellation.reason}`],
   ].filter(Boolean)
-  const hidden = statusActions(m).filter((a) => !can(role, a))
+  const hidden = Object.keys(STATUS_ACTIONS).filter((a) => a !== 'regulariser' && STATUS_ACTIONS[a].from.includes(m.status) && !actions.includes(a))
 
   return (
     <section className="missions-workflow app-card" aria-label="Cycle de vie de la mission">
@@ -93,10 +101,10 @@ export default function WorkflowBar({ mission: m, role, actor, onChange }) {
         </ul>
       )}
 
-      {(actions.length > 0 || hidden.length > 0) && (
+      {(actions.length > 0 || hidden.length > 0 || canConsult) && (
         <div className="missions-workflow-actions">
           {actions.map((a) => {
-            const blocker = actionBlocker(m, a)
+            const blocker = blockers[a]
             const style = PRIMARY.has(a)
               ? btnPrimary
               : DANGER.has(a)
@@ -117,14 +125,19 @@ export default function WorkflowBar({ mission: m, role, actor, onChange }) {
               </button>
             )
           })}
-          {actions.map((a) => actionBlocker(m, a)).filter(Boolean).map((b) => (
+          {canConsult && (
+            <button type="button" style={btnGhost} onClick={() => setConsulting(true)}>
+              Enregistrer la consultation du ministre
+            </button>
+          )}
+          {[...new Set(Object.values(blockers).filter(Boolean))].map((b) => (
             <small key={b} className="missions-hint">
               {b}
             </small>
           ))}
           {hidden.length > 0 && (
             <small className="missions-hint">
-              {hidden.map((a) => STATUS_ACTIONS[a].label).join(', ')} : réservé au commandement.
+              {hidden.map((a) => STATUS_ACTIONS[a].label).join(', ')} : non autorisé pour votre rôle.
             </small>
           )}
         </div>
@@ -144,6 +157,7 @@ export default function WorkflowBar({ mission: m, role, actor, onChange }) {
           onClose={() => setPending(null)}
         />
       )}
+      {consulting && <ConsultationModal mission={m} onSaved={onChange} onClose={() => setConsulting(false)} />}
     </section>
   )
 }

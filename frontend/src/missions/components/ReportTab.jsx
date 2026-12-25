@@ -9,14 +9,16 @@ import {
   INCIDENT_LEVELS,
   STATUS_COLORS,
   reportEditable,
-  saveReportDraft,
-  submitReport,
+  documentPath,
+  saveReport,
   reviewReport,
 } from '../services/missionsService'
+import { download } from '../../download'
+import { toast } from '../../components/toastStore'
 import { MAX_FILE_MB, MAX_REPORT_ATTACHMENTS, REPORT_TEXT_MAX } from '../services/missionValidation'
 import { can } from '../services/missionPermissions'
 import { Empty } from './common'
-import { btnDanger, formatDateTime as stamp, formatSize as size, nowStamp, toDoc } from '../utils'
+import { btnDanger, formatDateTime as stamp, formatSize as size, nowStamp } from '../utils'
 
 // Étape 6 : compte rendu de mission — saisie, brouillon, soumission, validation hiérarchique.
 const label = (list, v) => list.find((o) => o.value === v)?.label || '—'
@@ -32,9 +34,9 @@ const MESSAGES = {
   file_size: `Taille maximale : ${MAX_FILE_MB} Mo par fichier.`,
 }
 const message = (code) =>
-  code?.startsWith('incident_') ? `Incident n° ${Number(code.slice(9)) + 1} : date (pendant la mission), niveau et description requis.` : MESSAGES[code]
+  code?.startsWith('incident_') ? `Incident n° ${Number(code.slice(9)) + 1} : date (pendant la mission), niveau et description requis.` : MESSAGES[code] || code // texte renvoyé par le serveur
 
-export default function ReportTab({ mission: m, role, actor, onChange }) {
+export default function ReportTab({ mission: m, onChange }) {
   const report = m.report
   const [form, setForm] = useState(() => ({ ...EMPTY_REPORT, ...structuredClone(report || {}) }))
   const [errors, setErrors] = useState({})
@@ -50,7 +52,7 @@ export default function ReportTab({ mission: m, role, actor, onChange }) {
       <Empty>Le compte rendu sera disponible une fois la mission démarrée.</Empty>
     )
 
-  const editable = reportEditable(m) && can(role, 'report_write')
+  const editable = reportEditable(m) && can(m.rights, 'report_write')
   const set = (k, v) => {
     setForm((f) => ({ ...f, [k]: v }))
     setErrors(({ [k]: _drop, ...rest }) => rest)
@@ -125,7 +127,7 @@ export default function ReportTab({ mission: m, role, actor, onChange }) {
       {report.status === 'soumis' && (
         <div className="missions-callout" data-tone="info">
           <span>Compte rendu en attente de validation hiérarchique.</span>
-          {can(role, 'report_review') ? (
+          {can(m.rights, 'report_review') ? (
             <span className="missions-callout-actions">
               <button type="button" style={btnDanger} onClick={() => setReview('refuser')}>
                 Refuser
@@ -135,7 +137,7 @@ export default function ReportTab({ mission: m, role, actor, onChange }) {
               </button>
             </span>
           ) : (
-            <small>Validation réservée au commandement.</small>
+            <small>Validation réservée à l’échelon compétent.</small>
           )}
         </div>
       )}
@@ -280,7 +282,7 @@ export default function ReportTab({ mission: m, role, actor, onChange }) {
                 multiple
                 accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                 onChange={(e) => {
-                  set('attachments', [...form.attachments, ...[...e.target.files].map(toDoc)])
+                  set('attachments', [...form.attachments, ...e.target.files])
                   e.target.value = ''
                 }}
               />
@@ -291,11 +293,11 @@ export default function ReportTab({ mission: m, role, actor, onChange }) {
           <footer className="missions-actions">
             <small className="missions-hint">* obligatoire pour la soumission</small>
             <span />
-            <button type="button" style={btnGhost} disabled={!!busy} aria-busy={busy === 'draft' || undefined} onClick={() => act(() => saveReportDraft(m.id, form, actor), 'Brouillon enregistré.', 'draft')}>
+            <button type="button" style={btnGhost} disabled={!!busy} aria-busy={busy === 'draft' || undefined} onClick={() => act(() => saveReport(m, form), 'Brouillon enregistré.', 'draft')}>
               {busy === 'draft' ? <Loader2 size={15} className="mi-spin" aria-hidden="true" /> : <Save size={15} />} Enregistrer le brouillon
             </button>
-            {can(role, 'report_submit') && (
-              <button type="button" style={btnPrimary} disabled={!!busy} aria-busy={busy === 'submit' || undefined} onClick={() => act(() => submitReport(m.id, form, actor), 'Compte rendu soumis pour validation.', 'submit')}>
+            {can(m.rights, 'report_submit') && (
+              <button type="button" style={btnPrimary} disabled={!!busy} aria-busy={busy === 'submit' || undefined} onClick={() => act(() => saveReport(m, form, true), 'Compte rendu soumis pour validation.', 'submit')}>
                 {busy === 'submit' ? <Loader2 size={15} className="mi-spin" aria-hidden="true" /> : <Send size={15} />} Soumettre pour validation
               </button>
             )}
@@ -317,7 +319,7 @@ export default function ReportTab({ mission: m, role, actor, onChange }) {
           confirmLabel={review === 'valider' ? 'Valider' : 'Refuser le compte rendu'}
           danger={review === 'refuser'}
           onConfirm={(reason) =>
-            reviewReport(m.id, review, reason, actor).then((next) => {
+            reviewReport(m, review, reason).then((next) => {
               setForm({ ...EMPTY_REPORT, ...structuredClone(next.report) })
               setNotice(review === 'valider' ? 'Compte rendu validé.' : 'Compte rendu refusé.')
               onChange(next)
@@ -379,11 +381,9 @@ function ReadOnly({ report: r, mission: m }) {
               {d.name}
               <small>{size(d.size || 0)}</small>
             </span>
-            {d.url && (
-              <a href={d.url} download={d.name}>
-                Télécharger
-              </a>
-            )}
+            <button type="button" style={btnGhost} onClick={() => download(documentPath(d), undefined, d.name).catch((e) => toast(e.message, { tone: 'error' }))}>
+              Télécharger
+            </button>
           </div>
         ))
       ) : (

@@ -21,6 +21,7 @@ import {
   ChevronDown,
   ChevronRight,
   CircleDot,
+  Building2,
 } from 'lucide-react'
 import quakesUrl from '../world/data/quakes.json?url'
 import placesUrl from '../world/data/places.json?url'
@@ -29,9 +30,18 @@ import { useLang } from '../i18n'
 import { moroccanPlaces } from '../places'
 import names from '../assets/region_labels.json'
 import WorldMap from '../world/WorldMap'
+import { GOOGLE_KEY } from '../world/useGoogleBase'
 import { Seismic } from '../world/Insight'
-import { listMissions, missionPosition, statusLabel, MISSION_TYPES, UNIT_SITES, POINTS_OF_INTEREST } from '../missions/services/missionsService'
+import { listMissions, missionPosition, statusLabel, MISSION_TYPES } from '../missions/services/missionsService'
+import { POINTS_OF_INTEREST } from '../world/data/publicPlaces'
 import { useDebouncedValue } from '../missions/hooks/useDebouncedValue'
+import { NO_FILTER, faCategory, filterFaPois } from '../world/fa/faPoi'
+import { useAuth } from '../auth'
+import PoiForm from '../world/fa/PoiForm'
+import { useFaPois } from '../world/fa/useFaPois'
+import FaPanel, { FaCard } from '../world/fa/FaPanel'
+import { pourCarte } from '../world/elements/modeles'
+import { INCLINAISON, ZOOM_MAX, ZOOM_PRES } from '../world/elements/echelle'
 import '../world/globe.css'
 import '../world/globe-ops.css'
 
@@ -208,6 +218,7 @@ const LAYER_TEXT = {
   quakes: 'Séismes · 7 jours',
 }
 const BASES = [
+  ...(GOOGLE_KEY ? [['google', 'Google']] : []),
   ['satellite', 'Satellite'],
   ['topo', 'Relief'],
   ['dark', 'Nuit'],
@@ -221,9 +232,11 @@ const JUMPS = [
   ['Amérique S.', -59, -17],
   ['Antarctique', 0, -82],
 ]
-// Rayon fictif (km) des zones de surveillance selon le type de mission.
+// Rayon indicatif (km) des zones de surveillance selon le type de mission.
 const ZONE_RADIUS = { surveillance_frontaliere: 22, protection_site: 6, patrouille_rurale: 14 }
 const ACTIVE = ['en_cours', 'suspendue']
+// Une mission est sur la carte dès son enregistrement, jusqu'à sa clôture ou son annulation.
+const OUVERTES = ['planifiee', 'en_attente_validation', 'validee', ...ACTIVE]
 
 function circle({ lat, lng }, km, steps = 48) {
   const dLat = km / 110.574,
@@ -270,7 +283,7 @@ export default function Globe() {
   const navigate = useNavigate()
   const quake = useQuakes()
   const [raw, cache] = useState([]),
-    [base, background] = useState('satellite'),
+    [base, background] = useState(GOOGLE_KEY ? 'google' : 'satellite'),
     [layers, set] = useState(initial),
     [panel, show] = useState(''),
     [full, expand] = useState(false)
@@ -280,8 +293,9 @@ export default function Globe() {
     [selected, event] = useState(null)
   // Suivi opérationnel des missions (données du module « Gestion des missions »).
   const [missions, setMissions] = useState([])
+  const [missionsError, setMissionsError] = useState('')
   const [show3d, setShow3d] = useState(false)
-  const [visible, setVisible] = useState({ missions: true, units: true, zones: true, poi: false })
+  const [visible, setVisible] = useState({ missions: true, zones: true, poi: false, fa: true, elements: true })
   const [term, setTerm] = useState('')
   const query = useDebouncedValue(term, 250)
   const [types, setTypes] = useState([])
@@ -290,11 +304,16 @@ export default function Globe() {
   const [tool, setTool] = useState('')
   const [measure, setMeasure] = useState([])
   const [marks, setMarks] = useState([])
+  const isAdmin = useAuth().user?.profile?.role === 'admin'
+  const { pois: faPois, archives: faArchives, error: faError, setArchives: setFaArchives, reload: reloadFa } = useFaPois()
+  const [faEditing, setFaEditing] = useState(null)
+  const [faFilter, setFaFilter] = useState(NO_FILTER)
+  const [faOpen, setFaOpen] = useState(null)
   const [menu, setMenu, menuBox] = usePopover()
   const listRef = useRef(null)
 
   useEffect(() => {
-    listMissions().then(setMissions, () => setMissions([]))
+    listMissions().then(setMissions, (e) => setMissionsError(e.message))
   }, [])
   useEffect(() => {
     fetch(placesUrl)
@@ -343,25 +362,39 @@ export default function Globe() {
     return () => window.removeEventListener('keydown', esc)
   }, [])
 
-  // Missions actives (en cours + suspendues si demandé), filtrées par type et recherche.
+  // Mission sans coordonnées : repère au centre de sa commune, signalé comme approximatif.
+  const communes = useMemo(() => {
+    const index = new Map()
+    for (const [lng, lat, kind, fr, , , code] of raw) if (kind === 'commune') index.set(code.slice(0, 6) + normalize(fr), { lat, lng, approximate: true })
+    return index
+  }, [raw])
+  // Missions non closes (suspendues si demandé), filtrées par type et recherche.
   const active = useMemo(
     () =>
       missions
-        .filter((m) => (withSuspended ? ACTIVE : ['en_cours']).includes(m.status))
+        .filter((m) => OUVERTES.includes(m.status) && (withSuspended || m.status !== 'suspendue'))
         .filter((m) => !types.length || types.includes(m.type))
-        .map((m) => ({ ...m, pos: missionPosition(m) || moroccanPlaces.find((p) => p.name === m.location) || null })),
-    [missions, types, withSuspended],
+        .map((m) => ({ ...m, pos: missionPosition(m) || communes.get(m.province + normalize(m.commune)) || null })),
+    [missions, types, withSuspended, communes],
   )
   const listed = useMemo(() => {
     const q = normalize(query)
     return q ? active.filter((m) => normalize([m.reference, m.title, m.unit, m.location].join(' ')).includes(q)) : active
   }, [active, query])
+  // Les compteurs ne portent que sur les missions réellement engagées.
+  const engagees = active.filter((m) => ACTIVE.includes(m.status))
   const stats = {
-    missions: active.length,
-    units: new Set(active.map((m) => m.unit)).size,
-    staff: active.reduce((n, m) => n + (Number(m.staff) || 0), 0),
+    missions: engagees.length,
+    units: new Set(engagees.map((m) => m.unit)).size,
+    staff: engagees.reduce((n, m) => n + (Number(m.staff) || 0), 0),
   }
-  const activeTypes = [...new Set(missions.filter((m) => ACTIVE.includes(m.status)).map((m) => m.type))]
+  const activeTypes = [...new Set(missions.filter((m) => OUVERTES.includes(m.status)).map((m) => m.type))]
+
+  const faShown = useMemo(() => filterFaPois(faPois, faFilter), [faPois, faFilter])
+  const faSelected = visible.fa && !faArchives ? faShown.find((p) => p.id === faOpen && p.lat !== null) : null
+
+  // Éléments 3D des missions affichées, visibles quand on s'approche.
+  const modeles3d = useMemo(() => (visible.elements && visible.missions ? listed.flatMap((m) => pourCarte(m.elements, `${m.id}-`)) : []), [visible.elements, visible.missions, listed])
 
   const markers = useMemo(() => {
     const list = []
@@ -369,18 +402,19 @@ export default function Globe() {
       listed.forEach(
         (m) =>
           m.pos &&
-          list.push({ id: 'm' + m.id, kind: 'mission', lat: m.pos.lat, lng: m.pos.lng, label: `${m.reference} • ${typeShort(m.type)}`, title: m.title, active: focus === m.id, mission: m }),
+          list.push({ id: 'm' + m.id, kind: 'mission', modele: visible.elements && m.elements.length > 0, lat: m.pos.lat, lng: m.pos.lng, label: `${m.reference} • ${typeShort(m.type)}`, title: m.title + (m.pos.approximate ? ' (position approximative : commune)' : ''), active: focus === m.id, mission: m }),
       )
-    if (visible.units)
-      UNIT_SITES.forEach((u, i) => list.push({ id: 'u' + i, kind: 'unit', lat: u.lat, lng: u.lng, label: u.unit.replace(' — ', ' - '), title: u.unit }))
     if (visible.poi) POINTS_OF_INTEREST.forEach((p, i) => list.push({ id: 'p' + i, kind: 'poi', lat: p.lat, lng: p.lng, label: p.name, title: `${p.kind} · ${p.name}` }))
+    // Un site archivé n'apparaît que dans la liste du panneau.
+    if (visible.fa && !faArchives)
+      faShown.forEach((p) => p.lat !== null && list.push({ id: 'fa' + p.id, kind: 'fa-' + p.categorie, lat: p.lat, lng: p.lng, label: p.nom, title: `${faCategory(p.categorie).label} · ${p.nom}`, color: faCategory(p.categorie).color, fa: p.id }))
     marks.forEach((k, i) => list.push({ ...k, kind: 'custom', label: `Repère ${i + 1}`, title: 'Repère — cliquer pour le retirer' }))
     return list
-  }, [visible, listed, focus, marks])
+  }, [visible, listed, focus, marks, faShown, faArchives])
   const zones = useMemo(
     () => ({
       type: 'FeatureCollection',
-      features: visible.zones ? listed.filter((m) => m.pos && ZONE_RADIUS[m.type]).map((m) => ({ type: 'Feature', properties: {}, geometry: circle(m.pos, ZONE_RADIUS[m.type]) })) : [],
+      features: visible.zones ? listed.filter((m) => ACTIVE.includes(m.status) && m.pos && ZONE_RADIUS[m.type]).map((m) => ({ type: 'Feature', properties: {}, geometry: circle(m.pos, ZONE_RADIUS[m.type]) })) : [],
     }),
     [visible.zones, listed],
   )
@@ -412,7 +446,12 @@ export default function Globe() {
   }
   function focusMission(m) {
     setFocus(m.id)
-    if (m.pos) camera({ center: [m.pos.lng, m.pos.lat], zoom: Math.max(view[2], 9) })
+    const [premier] = visible.elements ? m.elements : []
+    if (premier) {
+      // Mission avec éléments 3D : vue rapprochée, inclinée pour les voir de face.
+      setShow3d(true)
+      camera({ center: [premier.longitude, premier.latitude], zoom: ZOOM_PRES, pitch: INCLINAISON })
+    } else if (m.pos) camera({ center: [m.pos.lng, m.pos.lat], zoom: Math.max(view[2], 9) })
     queueMicrotask(() => listRef.current?.querySelector(`[data-id="${m.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
   }
   function fitMissions() {
@@ -442,12 +481,18 @@ export default function Globe() {
     }
     return false
   }
+  // Site FA : le repère est placé sous le centre pour dégager la popup de la barre d'outils.
+  const openFa = ({ lat, lng, fa }, zoom) => {
+    setFaOpen(fa)
+    camera({ center: [lng, lat], zoom, offset: [0, 130] })
+  }
   const onMarker = (k) => {
     if (k.kind === 'mission') focusMission(k.mission)
     else if (k.kind === 'custom') setMarks((m) => m.filter((x) => x.id !== k.id))
+    else if (k.fa) openFa(k, view[2])
     else camera({ center: [k.lng, k.lat], zoom: Math.max(view[2], 10) })
   }
-  const zoomBy = (d) => camera({ zoom: Math.min(18, Math.max(0, view[2] + d)), duration: 420 })
+  const zoomBy = (d) => camera({ zoom: Math.min(ZOOM_MAX, Math.max(0, view[2] + d)), duration: 420 })
   const toggleType = (t) => setTypes((list) => (list.includes(t) ? list.filter((x) => x !== t) : [...list, t]))
   const km = distanceKm(measure)
 
@@ -456,6 +501,12 @@ export default function Globe() {
       <WorldMap
         {...{ places, base, layers, fly, visit, pin, markers, zones, measure, onPick, onMarker }}
         tilt={show3d}
+        popup={
+          faSelected && { ...faSelected, content: <FaCard poi={faSelected} onEdit={isAdmin ? setFaEditing : undefined} onChanged={reloadFa} /> }
+        }
+        onPopupClose={() => setFaOpen(null)}
+        elements={modeles3d}
+        onBaseError={() => background('satellite')}
         onView={observe}
         quakes={quake}
         showQuake={(q) => {
@@ -467,7 +518,9 @@ export default function Globe() {
       <aside className="gm-side" aria-label="Suivi cartographique">
         <header>
           <h2>Suivi Cartographique</h2>
-          <p>Missions en cours ({stats.missions})</p>
+          <p>
+            Missions ({active.length}), dont {stats.missions} en cours
+          </p>
         </header>
         <label className="gm-search">
           <Search size={16} aria-hidden="true" />
@@ -488,7 +541,7 @@ export default function Globe() {
           </div>
         </dl>
         <ul className="gm-list" ref={listRef}>
-          {listed.length === 0 && <li className="gm-empty">Aucune mission active ne correspond.</li>}
+          {listed.length === 0 && <li className="gm-empty">{missionsError || 'Aucune mission ne correspond.'}</li>}
           {listed.map((m) => (
             <li key={m.id} data-id={m.id}>
               <button type="button" className={'gm-card' + (focus === m.id ? ' is-active' : '')} onClick={() => focusMission(m)}>
@@ -519,9 +572,10 @@ export default function Globe() {
           <legend className="sr-only">Affichage sur la carte</legend>
           {[
             ['missions', 'Missions'],
-            ['units', 'Unités / Commandements'],
             ['zones', 'Zones de surveillance'],
             ['poi', "Points d'intérêt (POI)"],
+            ['fa', 'Sites des Forces Auxiliaires'],
+            ['elements', 'Éléments 3D'],
           ].map(([k, label]) => (
             <label key={k}>
               <input type="checkbox" checked={visible[k]} onChange={() => setVisible((v) => ({ ...v, [k]: !v[k] }))} />
@@ -579,6 +633,9 @@ export default function Globe() {
           </button>
           <button type="button" className="gm-chip" aria-pressed={show3d} onClick={() => setShow3d(!show3d)}>
             <Rotate3d size={15} /> 3D
+          </button>
+          <button type="button" className="gm-chip" title="Sites des Forces Auxiliaires" aria-pressed={panel === 'fa'} onClick={() => show(panel === 'fa' ? '' : 'fa')}>
+            <Building2 size={15} /> Sites FA
           </button>
           <div className="gm-drop">
             <button type="button" className="gm-chip" aria-expanded={menu === 'filters'} aria-pressed={types.length > 0 || !withSuspended} onClick={() => setMenu(menu === 'filters' ? '' : 'filters')}>
@@ -659,6 +716,7 @@ export default function Globe() {
         </div>
       </div>
 
+
       <div className="gm-compass">
         <button type="button" title="Nord en haut" aria-label="Nord en haut" onClick={() => camera({ bearing: 0, duration: 500 })}>
           N
@@ -669,9 +727,9 @@ export default function Globe() {
       </div>
 
       {panel && (
-        <aside className="eg-panel gm-panel">
+        <aside className={'eg-panel gm-panel' + (panel === 'fa' ? ' gm-panel-fa' : '')}>
           <div className="eg-head">
-            <b>{panel === 'events' ? 'Maroc · NASA EONET · USGS' : 'Calques'}</b>
+            <b>{{ events: 'Maroc · NASA EONET · USGS', fa: 'Sites des Forces Auxiliaires' }[panel] || 'Calques'}</b>
             <button type="button" aria-label="Fermer" onClick={() => show('')}>
               <X />
             </button>
@@ -707,6 +765,31 @@ export default function Globe() {
               </div>
             </>
           )}
+          {panel === 'fa' && (
+            <FaPanel
+              pois={faPois}
+              shown={faShown}
+              filter={faFilter}
+              setFilter={setFaFilter}
+              enabled={visible.fa}
+              view={view}
+              setEnabled={(fa) => setVisible((v) => ({ ...v, fa }))}
+              admin={isAdmin}
+              error={faError}
+              archives={faArchives}
+              setArchives={(on) => {
+                setFaOpen(null)
+                setFaFilter(NO_FILTER)
+                setFaArchives(on)
+              }}
+              onEdit={setFaEditing}
+              onChanged={reloadFa}
+              onSelect={(p) => {
+                setVisible((v) => ({ ...v, fa: true }))
+                openFa({ ...p, fa: p.id }, Math.max(view[2], 14))
+              }}
+            />
+          )}
           {panel === 'events' && (
             <Seismic
               feed={quake}
@@ -719,6 +802,7 @@ export default function Globe() {
           )}
         </aside>
       )}
+      {faEditing && <PoiForm key={faEditing.pk || 'new'} pk={faEditing.pk} onSaved={reloadFa} onClose={() => setFaEditing(null)} />}
     </div>
   )
 }

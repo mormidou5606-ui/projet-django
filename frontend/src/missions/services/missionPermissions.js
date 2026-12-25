@@ -1,36 +1,16 @@
-// Droits du module « Gestion des missions » selon le rôle de l'utilisateur.
-// Le backend ne connaît que deux rôles (admin, user) : on les traduit ici en
-// Commandement (validation, clôture, annulation, suppression) et Opérateur.
-
-export const MISSION_ROLES = {
-  commandement: 'Commandement',
-  operateur: 'Opérateur',
+// Droits du module « Gestion des missions ».
+// Le serveur décide : `rights` vient de la fiche (droits sur cette mission) ou des
+// référentiels (droits détenus sur au moins une structure). Masquer un bouton n'est
+// qu'un confort d'usage : l'API refuse de toute façon une action non autorisée.
+const RIGHTS = {
+  create: 'creer',
+  edit: 'modifier',
+  delete: 'supprimer',
+  assign: 'affecter',
+  export: 'exporter',
+  report_write: 'rediger',
+  report_submit: 'soumettre_cr',
+  report_review: 'revue',
 }
 
-export const missionRole = (user) => (user?.profile?.role === 'admin' ? 'commandement' : 'operateur')
-
-const OPERATOR_RIGHTS = new Set([
-  'create',
-  'edit',
-  'assign',
-  'soumettre',
-  'demarrer',
-  'suspendre',
-  'reprendre',
-  'report_write',
-  'report_submit',
-])
-
-// Droits réservés au commandement : delete, valider, refuser, cloturer, annuler, report_review.
-export function can(role, right) {
-  if (role === 'commandement') return true
-  return role === 'operateur' && OPERATOR_RIGHTS.has(right)
-}
-
-// Acteur transmis aux fonctions du service (nom affiché dans l'historique + rôle).
-export function actorOf(user) {
-  return {
-    name: [user?.first_name, user?.last_name].filter(Boolean).join(' ') || user?.username || 'Utilisateur',
-    role: missionRole(user),
-  }
-}
+export const can = (rights, right) => Boolean(rights?.includes(RIGHTS[right]))
