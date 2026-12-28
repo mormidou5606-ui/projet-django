@@ -5,12 +5,14 @@ import riversUrl from './data/rivers.geojson?url'
 import communesUrl from './data/communes.geojson?url'
 import * as ml from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import regions from '../assets/morocco_regions.json'
 import provinces from '../geo/data/provinces.json'
 import contours from './data/contours.geojson?url'
 import atlas from '../geo/data/atlas.bin?url'
 import { elevation, pixel } from '../geo/math'
 import { wrap } from './model'
+import { BORNES, contour, MAROC, regions, teinter, ZOOM_MIN, voile } from './cadre'
+import { voisinage } from './voisinage'
+import { montrerPlan, plan } from './plan'
 import { useGoogleBase } from './useGoogleBase'
 import { ZOOM_MAX, ZOOM_VISIBLE } from './elements/echelle'
 import { useWords } from '../insights'
@@ -40,7 +42,10 @@ function style() {
   })
   return {
     version: 8,
-    projection: { type: 'globe' },
+    sprite: plan.sprite,
+    glyphs: plan.glyphs,
+    // Carte plane : `maxBounds` n'est pas respecté sur un globe.
+    projection: { type: 'mercator' },
     sky: { 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 7, 0] },
     sources: {
       land: source(landUrl),
@@ -55,12 +60,14 @@ function style() {
         18,
         'Esri',
       ),
+      ...plan.sources,
       topo: tile(
         'https://a.tile.opentopomap.org/{z}/{x}/{y}.png',
         15,
         '© OpenTopoMap · OSM · SRTM',
       ),
-      regions: source(regions),
+      voisins: voile.source,
+      voisinage: voisinage.source,
       provinces: source(provinces),
       rivers: source(riversUrl),
       dem: {
@@ -82,9 +89,10 @@ function style() {
         paint: { 'background-color': '#103956' },
       },
       layer('land', 'fill', { 'fill-color': '#39695f' }),
-      raster('satellite'),
+      { ...raster('satellite'), layout: { visibility: 'none' } },
       // Place names from zoom 8; below that the app draws its own labels
-      { ...raster('names'), minzoom: 8 },
+      { ...raster('names'), minzoom: 8, layout: { visibility: 'none' } },
+      ...plan.layers,
       { ...raster('topo'), layout: { visibility: 'none' } },
       {
         id: 'shade',
@@ -107,12 +115,10 @@ function style() {
         ),
         maxzoom: 4,
       },
-      layer(
-        'regions',
-        'line',
-        { 'line-width': 1.25, 'line-color': '#73f8c6' },
-        2,
-      ),
+      ...voile.layers,
+      { ...voisinage.layer, layout: { visibility: 'none' } },
+      regions,
+      ...contour,
       layer(
         'provinces',
         'line',
@@ -146,7 +152,7 @@ function style() {
 function available(map, p) {
   return p && Math.abs(p.lat) <= 85.05113 && Math.abs(p.lng) <= 180
 }
-function drawLabels(map, canvas, places, hydro, admin, local) {
+function drawLabels(map, canvas, places, hydro, admin, plan, local) {
   const ctx = canvas.getContext('2d'),
     { clientWidth: w, clientHeight: h } = canvas
   const d = Math.min(2, devicePixelRatio)
@@ -176,7 +182,8 @@ function drawLabels(map, canvas, places, hydro, admin, local) {
       p.rank > z + 1.2 ||
       (z < 2.1 && p.kind !== 'country') ||
       !bounds.contains([p.lng, p.lat]) ||
-      (p.kind === 'country' && z > 4) ||
+      (p.kind === 'country' && z > 7) ||
+      (plan && z >= 8 && p.kind === 'city') || // le plan écrit déjà le nom des villes
       (['commune', 'province'].includes(p.kind) && !admin) ||
       (!hydro && ['river', 'valley', 'dam'].includes(p.kind))
     )
@@ -223,6 +230,7 @@ function drawLabels(map, canvas, places, hydro, admin, local) {
 const MARK_ICON = {
   mission: '<path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z"/>',
   poi: '<circle cx="12" cy="12" r="5"/>',
+  unite: '<path d="M5 2h2v2h12l-3 4.5L19 13H7v9H5z"/>',
   custom: '<path d="M6 21V4h10l-2 4 2 4H6"/>',
   'fa-inspection': '<path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z"/>',
   'fa-commandement': '<path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/>',
@@ -257,10 +265,11 @@ export default function WorldMap(props) {
       m = new ml.Map({
         container: host.current,
         style: style(),
-        // Open on Agadir
-        center: [-9.598, 30.427],
-        zoom: 11,
-        minZoom: 0,
+        // Le Maroc au milieu de la partie visible, hors des panneaux.
+        bounds: MAROC,
+        fitBoundsOptions: { padding: state.current.marges() },
+        minZoom: ZOOM_MIN,
+        maxBounds: BORNES,
         maxZoom: ZOOM_MAX,
         attributionControl: false,
         renderWorldCopies: false,
@@ -281,7 +290,7 @@ export default function WorldMap(props) {
       m.on('error', (e) => {
         const name = e.sourceId || e.error?.message || ''
         if (
-          /satellite|topo|ArcGIS|tile.opentopo|dem|terrarium/i.test(name) &&
+          /satellite|plan|topo|ArcGIS|tile.opentopo|dem|terrarium/i.test(name) &&
           active
         )
           notify(
@@ -293,16 +302,18 @@ export default function WorldMap(props) {
       m.on('style.load', () => {
         if (!active) return
         m.touchZoomRotate.disableRotation()
-        // Calques opérationnels : zones de surveillance et tracé de mesure.
+        // Calques opérationnels : zones des missions et tracé de mesure.
         m.addSource('gm-zones', source(empty))
-        m.addLayer({ id: 'gm-zones-fill', type: 'fill', source: 'gm-zones', paint: { 'fill-color': '#2f8f5f', 'fill-opacity': 0.16 } })
-        m.addLayer({ id: 'gm-zones-line', type: 'line', source: 'gm-zones', paint: { 'line-color': '#3fae77', 'line-width': 1.6 } })
+        m.addLayer({ id: 'gm-zones-fill', type: 'fill', source: 'gm-zones', paint: { 'fill-color': ['get', 'couleur'], 'fill-opacity': ['get', 'opacite'] } })
+        m.addLayer({ id: 'gm-zones-line', type: 'line', source: 'gm-zones', paint: { 'line-color': ['get', 'couleur'], 'line-width': ['get', 'trait'] } })
         m.addSource('gm-measure', source(empty))
         m.addLayer({ id: 'gm-measure-line', type: 'line', source: 'gm-measure', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': '#ffffff', 'line-width': 2.5, 'line-dasharray': [2, 1.5] } })
         m.addLayer({ id: 'gm-measure-dots', type: 'circle', source: 'gm-measure', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 5, 'circle-color': '#1f5a3d', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } })
         ready(m)
       })
       const draw = () => {
+        // La page peut être quittée pendant un déplacement de la carte.
+        if (!ink.current) return
         const s = state.current
         drawLabels(
           m,
@@ -310,6 +321,7 @@ export default function WorldMap(props) {
           s.places,
           s.layers.hydro,
           s.layers.admin,
+          s.base === 'plan',
           local,
         )
       }
@@ -419,7 +431,10 @@ export default function WorldMap(props) {
       map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none')
     show('satellite', base === 'satellite')
     show('names', base === 'satellite' || base === 'google')
+    montrerPlan(map, base === 'plan')
     show('topo', base === 'topo')
+    show('voisinage', base !== 'plan')
+    teinter(map, base === 'plan')
     show('regions', layers.regions)
     show('provinces', layers.admin)
     if (layers.lines && !map.getSource('lines')) {
@@ -432,7 +447,7 @@ export default function WorldMap(props) {
           minzoom: 6,
           layout: { 'line-join': 'round' },
           paint: {
-            'line-color': base === 'topo' ? '#643616' : '#fff1c9',
+            'line-color': ['topo', 'plan'].includes(base) ? '#643616' : '#fff1c9',
             'line-width': [
               'case',
               ['==', ['%', ['get', 'm'], 1000], 0],
@@ -450,14 +465,14 @@ export default function WorldMap(props) {
             ],
           },
         },
-        'quakes',
+        'voisins-mer',
       )
     }
     if (map.getLayer('lines')) {
       map.setPaintProperty(
         'lines',
         'line-color',
-        base === 'topo' ? '#643616' : '#fff1c9',
+        ['topo', 'plan'].includes(base) ? '#643616' : '#fff1c9',
       )
       show('lines', layers.lines)
     }
@@ -485,7 +500,7 @@ export default function WorldMap(props) {
   useEffect(() => {
     if (!map || !fly) return
     map.flyTo({
-      ...fly,
+      ...(fly.maroc ? map.cameraForBounds(MAROC, { padding: state.current.marges() }) : fly),
       duration:
         document.documentElement.dataset.motion === 'reduced' ||
         matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -504,13 +519,13 @@ export default function WorldMap(props) {
     return () => marker.remove()
   }, [map, pin])
   // Repères HTML (missions, unités, points d'intérêt, repères personnels).
-  const markKey = JSON.stringify((markers || []).map((k) => [k.id, k.lat, k.lng, k.label, k.active, k.modele]))
+  const markKey = JSON.stringify((markers || []).map((k) => [k.id, k.lat, k.lng, k.label, k.active, k.modele, k.color, k.dim]))
   useEffect(() => {
     if (!map) return
     const list = (state.current.markers || []).map((k) => {
       const el = document.createElement('button')
       el.type = 'button'
-      el.className = `gm-mk gm-mk-${k.kind}${k.active ? ' is-active' : ''}${k.modele ? ' gm-mk-3d' : ''}`
+      el.className = `gm-mk gm-mk-${k.kind}${k.active ? ' is-active' : ''}${k.modele ? ' gm-mk-3d' : ''}${k.dim ? ' is-dim' : ''}`
       el.title = k.title || k.label
       el.innerHTML = `<span class="gm-mk-pin"><svg viewBox="0 0 24 24" aria-hidden="true">${MARK_ICON[k.kind] || MARK_ICON.poi}</svg></span>`
       if (k.color) el.style.setProperty('--fa', k.color)
@@ -524,7 +539,7 @@ export default function WorldMap(props) {
         e.stopPropagation()
         state.current.onMarker?.(k)
       })
-      return new ml.Marker({ element: el, anchor: 'left', offset: [-14, 0] }).setLngLat([k.lng, k.lat]).addTo(map)
+      return new ml.Marker({ element: el, anchor: 'left', offset: [-14, 0], opacity: k.dim ? '0.38' : '1' }).setLngLat([k.lng, k.lat]).addTo(map)
     })
     return () => list.forEach((mk) => mk.remove())
   }, [map, markKey])

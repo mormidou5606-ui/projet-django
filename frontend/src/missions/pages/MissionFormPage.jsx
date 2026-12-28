@@ -21,6 +21,7 @@ import {
   createMission,
   getMission,
   listSites,
+  loadReferentials,
   updateMission,
   isEditable,
 } from '../services/missionsService'
@@ -98,8 +99,21 @@ export default function MissionFormPage() {
     too_many: w(`${MAX_ATTACHMENTS} pièces jointes au maximum.`, `${MAX_ATTACHMENTS} مرفقات كحد أقصى.`, `${MAX_ATTACHMENTS} attachments max.`),
     both_coordinates: w('Renseignez les deux coordonnées, ou aucune.', 'أدخل الإحداثيتين معا أو اتركهما فارغتين.', 'Enter both coordinates, or none.'),
     bad_coordinates: w('Coordonnées invalides.', 'إحداثيات غير صالحة.', 'Invalid coordinates.'),
+    zone_incomplete: w('Zone incomplète : 3 points au minimum, ou retirez-la.', 'المنطقة غير مكتملة: 3 نقاط على الأقل، أو احذفها.', 'Incomplete zone: 3 points minimum, or remove it.'),
+    zone_crossed: w('Les côtés de la zone se croisent : déplacez un point ou redessinez-la.', 'أضلاع المنطقة متقاطعة: حرّك إحدى النقاط.', 'The zone sides cross: move a point.'),
     too_long_text: w('1000 caractères au maximum.', '1000 حرف كحد أقصى.', '1000 characters max.'),
   }
+
+  // Disponibilité des véhicules relue à chaque passage sur l'étape de la carte.
+  const [parc, setParc] = useState(null)
+  useEffect(() => {
+    if (step !== 1) return
+    let active = true
+    loadReferentials().then((r) => active && setParc(r), () => {}) // en cas d'échec, la liste déjà chargée reste
+    return () => {
+      active = false
+    }
+  }, [step])
 
   const siteRequired = Boolean(refs?.types.find((o) => o.value === data.type)?.needsSite)
   const { data: sites, error: sitesError } = useResource(loadSites, siteRequired)
@@ -390,10 +404,13 @@ export default function MissionFormPage() {
               </Field>
             </div>
             <h3>{w('Position sur la carte', 'الموقع على الخريطة', 'Position on the map')}</h3>
-            <p className="missions-hint">{w('Cliquez sur la carte pour choisir la position. Pour ajouter un agent ou un véhicule, choisissez-le dans la palette puis cliquez à sa place, ou glissez-le sur la carte.', 'انقر على الخريطة لاختيار الموقع. لإضافة عون أو مركبة، اخترها من اللوحة ثم انقر على مكانها، أو اسحبها إلى الخريطة.', 'Click the map to choose the position. To add an agent or a vehicle, pick it in the palette then click its place, or drag it onto the map.')}</p>
+            <p className="missions-hint">{w('Cliquez sur la carte pour choisir la position. Pour ajouter un grade ou un véhicule, choisissez-le dans la palette puis cliquez à sa place, ou glissez-le sur la carte. Les outils « Zones » entourent un secteur : une seule zone par mission, un nouveau tracé la remplace.', 'انقر على الخريطة لاختيار الموقع. لإضافة عون أو مركبة، اخترها من اللوحة ثم انقر على مكانها، أو اسحبها إلى الخريطة. أدوات «Zones» تحيط بمنطقة: منطقة واحدة لكل مهمة، والرسم الجديد يعوضها.', 'Click the map to choose the position. To add an agent or a vehicle, pick it in the palette then click its place, or drag it onto the map. The “Zones” tools outline an area: one zone per mission, a new drawing replaces it.')}</p>
             <PositionMap
               elements={data.elements}
+              palette={parc || refs}
               onElements={(v) => set('elements', v)}
+              zone={data.zone}
+              onZone={(v) => set('zone', v)}
               position={data.latitude !== '' && data.longitude !== '' ? { lat: Number(data.latitude), lng: Number(data.longitude) } : null}
               onPick={({ lat, lng }) => {
                 set('latitude', lat)
@@ -401,6 +418,7 @@ export default function MissionFormPage() {
               }}
             />
             {error('elements')}
+            {error('zone')}
           </>
         )}
 

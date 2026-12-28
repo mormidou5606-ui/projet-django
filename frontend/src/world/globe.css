@@ -574,20 +574,6 @@ body:has(.eg-full) {
 .eg-hazards .eg-hist {
   padding: 3px 0;
 }
-.eg-jumps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin: 10px 0;
-}
-.earth .eg-jumps button {
-  background: #183354;
-  font-size: 11px;
-  padding: 6px 9px;
-}
-.earth .eg-jumps button:hover {
-  background: #076f62;
-}
 
 .eg-alt {
   pointer-events: none;

@@ -35,23 +35,37 @@ FONCTIONS = [
     ("agent", "Agent"),
 ]
 # Dahir 1.17.71, art. 27 (grades, du plus élevé au moins élevé) et 28 (équivalence FAR).
-# Texte officiel en arabe : les libellés français sont une traduction.
+# Libellés français fournis pour le projet.
 GRADES = [
     ("ip_exceptionnelle", "Inspecteur principal de classe exceptionnelle", "inspecteur_principal", "Colonel"),
-    ("ip_1", "Inspecteur principal de 1re classe", "inspecteur_principal", "Colonel"),
-    ("ip_2", "Inspecteur principal de 2e classe", "inspecteur_principal", "Lieutenant-colonel"),
-    ("ip_3", "Inspecteur principal de 3e classe", "inspecteur_principal", "Commandant"),
-    ("inspecteur_1", "Inspecteur de 1re classe", "inspecteur", "Capitaine"),
-    ("inspecteur_2", "Inspecteur de 2e classe", "inspecteur", "Lieutenant"),
-    ("inspecteur_3", "Inspecteur de 3e classe", "inspecteur", "Sous-lieutenant"),
-    ("ap_1", "Assistant principal de 1re classe", "assistant_principal", "Adjudant-chef"),
-    ("ap_2", "Assistant principal de 2e classe", "assistant_principal", "Adjudant"),
-    ("assistant_1", "Assistant de 1re classe", "assistant", "Sergent-chef"),
-    ("assistant_2", "Assistant de 2e classe", "assistant", "Sergent"),
-    ("moqaddem_chef", "Moqaddem chef", "homme_de_rang", "Caporal-chef"),
-    ("moqaddem", "Moqaddem", "homme_de_rang", "Caporal"),
+    ("ip_1", "Inspecteur principal de 1ère classe", "inspecteur_principal", "Colonel"),
+    ("ip_2", "Inspecteur principal de 2ème classe", "inspecteur_principal", "Lieutenant-colonel"),
+    ("ip_3", "Inspecteur principal de 3ème classe", "inspecteur_principal", "Commandant"),
+    ("inspecteur_1", "Inspecteur de 1ère classe", "inspecteur", "Capitaine"),
+    ("inspecteur_2", "Inspecteur de 2ème classe", "inspecteur", "Lieutenant"),
+    ("inspecteur_3", "Inspecteur de 3ème classe", "inspecteur", "Sous-lieutenant"),
+    ("ap_1", "Moussaïd principal de 1ère classe", "assistant_principal", "Adjudant-chef"),
+    ("ap_2", "Moussaïd principal de 2ème classe", "assistant_principal", "Adjudant"),
+    ("assistant_1", "Moussaïd de 1ère classe", "assistant", "Sergent-chef"),
+    ("assistant_2", "Moussaïd de 2ème classe", "assistant", "Sergent"),
+    ("moqaddem_chef", "Mokaddem-chef", "homme_de_rang", "Caporal-chef"),
+    ("moqaddem", "Mokaddem", "homme_de_rang", "Caporal"),
     ("mokhazni", "Mokhazni", "homme_de_rang", "Soldat de 2e classe"),
 ]
+# Modèle 3D de chaque grade, déduit de la table de l'art. 28 : les fichiers fournis portent les
+# noms des grades FAR. Aucun modèle pour les hommes de rang ; « Colonel Major » est hors de la table.
+MODELES_FAR = {
+    "Colonel": "colonel",
+    "Lieutenant-colonel": "lieutenant_colonel",
+    "Commandant": "commandant",
+    "Capitaine": "capitaine",
+    "Lieutenant": "lieutenant",
+    "Sous-lieutenant": "sous_lieutenant",
+    "Adjudant-chef": "adjudant_chef",
+    "Adjudant": "adjudant",
+    "Sergent-chef": "sergent_chef",
+    "Sergent": "sergent",
+}
 # Stock à zéro : la quantité détenue doit être saisie par un administrateur.
 ARTICLES = [
     ("Radios portatives", "Transmissions"),
@@ -95,6 +109,7 @@ def importer_referentiels():
                 "corps": corps,
                 "rang": rang,
                 "equivalence_far": equivalence,
+                "modele_3d": MODELES_FAR.get(equivalence),
             },
         )[1]
     for designation, categorie in ARTICLES:

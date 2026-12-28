@@ -13,16 +13,17 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 from config.exports import exporter
+from maps.models import GENERIQUES
 from teams.models import RescueTeam
 
 from . import serializers as s
 from .models import (
     ArticleMateriel,
     Fonction,
+    Grade,
     Mission,
     SiteProtege,
     TypeMission,
-    TypeVehicule,
 )
 from .models.execution import EvenementMission, Transition
 from .models.mission import Delegataire, Fondement
@@ -30,6 +31,7 @@ from .services import affectations, comptes_rendus, cycle, documents
 from .services import missions as service
 from .services.droits import Droits
 
+ELEMENTS = ("elements__grade", "elements__type_vehicule")
 LISTE = ("type", "structure", "commune__province__region", "compte_rendu")
 
 
@@ -70,7 +72,7 @@ class MissionViewSet(DroitsMixin, viewsets.GenericViewSet):
         missions = self.droits.missions("exporter" if self.action == "exporter" else None)
         if self.action in ("list", "statistiques", "exporter"):
             missions = missions.defer("commune__contour").select_related(*LISTE)
-            return missions.prefetch_related("elements") if self.action == "list" else missions
+            return missions.prefetch_related(*ELEMENTS) if self.action == "list" else missions
         return missions.select_related(
             *LISTE,
             "site",
@@ -80,7 +82,7 @@ class MissionViewSet(DroitsMixin, viewsets.GenericViewSet):
         ).prefetch_related(
             "besoins_vehicules__type",
             "besoins_materiels__article",
-            "elements",
+            *ELEMENTS,
             "affectations_agents__agent__grade",
             "affectations_agents__agent__structure",
             "affectations_agents__fonction",
@@ -104,7 +106,7 @@ class MissionViewSet(DroitsMixin, viewsets.GenericViewSet):
             if parametre in f:
                 missions = missions.filter(**{champ: f[parametre]})
         if "group" in f:
-            missions = missions.filter(s.GROUPES[f["group"]])
+            missions = missions.filter(s.FILTRES_GROUPE[f["group"]])
         # Missions qui chevauchent l'intervalle, jours inclus.
         if "from" in f:
             missions = missions.filter(fin_prevue__gte=self._minuit(f["from"]))
@@ -197,7 +199,15 @@ class MissionViewSet(DroitsMixin, viewsets.GenericViewSet):
                 "types": TypeMission.objects.filter(actif=True).values(
                     "code", "libelle", "libelle_court", "exige_site", "base_a_confirmer"
                 ),
-                "vehicle_types": TypeVehicule.objects.values("code", "libelle"),
+                "vehicle_types": affectations.parc(self.droits),
+                "grades": [
+                    {"code": g.code, "libelle": g.libelle, "corps": g.get_corps_display(), "modele": g.modele_3d}
+                    for g in Grade.objects.all()
+                ],
+                "modeles_generiques": [
+                    {"modele": modele, "categorie": categorie, "libelle": libelle}
+                    for modele, (categorie, libelle) in GENERIQUES.items()
+                ],
                 "functions": Fonction.objects.values_list("libelle", flat=True),
                 "catalog": ArticleMateriel.objects.filter(actif=True).values(
                     "id", "designation", "categorie", "stock_total"

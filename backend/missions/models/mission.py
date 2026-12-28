@@ -82,6 +82,7 @@ class Mission(models.Model):
     commune = models.ForeignKey("missions.Commune", models.PROTECT, related_name="missions")
     lieu = models.CharField(max_length=150)
     position = models.PointField(srid=4326, null=True, blank=True)
+    zone = models.PolygonField("zone d'intervention", srid=4326, null=True, blank=True)
     debut_prevu = models.DateTimeField("début prévu")
     fin_prevue = models.DateTimeField("fin prévue")
     debut_effectif = models.DateTimeField("début effectif", null=True, blank=True)

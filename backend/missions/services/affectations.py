@@ -1,7 +1,7 @@
 """Affectation du personnel, des véhicules et du matériel (C2 à C5, RG-24 à RG-28)."""
 
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import Count, Q, Sum
 from rest_framework.exceptions import NotFound, ValidationError
 
 from config.exceptions import Conflit
@@ -12,9 +12,11 @@ from missions.models import (
     AllocationMateriel,
     ArticleMateriel,
     Fonction,
+    TypeVehicule,
     Vehicule,
 )
 from missions.models.execution import TypeEvenement
+from missions.models.mission import StatutMission
 from missions.models.ressources import EtatVehicule, PositionStatutaire
 
 from .commun import evenement, exiger_ouverte, missions_concurrentes, toucher, verrouiller
@@ -252,6 +254,37 @@ def revalider(mission, droits):
     for pk, article in _verrouiller_ressources(ArticleMateriel, list(lignes)).items():
         if lignes[pk] > _stock_disponible(mission, article):
             raise Conflit(f"Dates impossibles : stock insuffisant de {article.designation}.")
+
+
+def parc(droits):
+    """Types de véhicule, avec le parc visible : total et véhicules libres en ce moment."""
+    total = Q(pk__in=vehicules_visibles(droits).filter(actif=True).values("pk"))
+    engages = AffectationVehicule.objects.filter(
+        mission__statut__in=(StatutMission.EN_COURS, StatutMission.SUSPENDUE)
+    )
+    compte = {
+        ligne["type"]: ligne
+        for ligne in Vehicule.objects.filter(total)
+        .order_by()
+        .values("type")
+        .annotate(
+            total=Count("pk"),
+            disponibles=Count(
+                "pk",
+                filter=Q(etat=EtatVehicule.DISPONIBLE) & ~Q(pk__in=engages.values("vehicule")),
+            ),
+        )
+    }
+    return [
+        {
+            "code": t.code,
+            "libelle": t.libelle,
+            "modele": t.modele_3d,
+            "total": compte.get(t.pk, {}).get("total", 0),
+            "disponibles": compte.get(t.pk, {}).get("disponibles", 0),
+        }
+        for t in TypeVehicule.objects.all()
+    ]
 
 
 def disponibilites(mission, droits):

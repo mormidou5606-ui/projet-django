@@ -21,6 +21,11 @@ class ReferentielsTests(TestCase):
         )
         self.assertEqual(Grade.objects.first().equivalence_far, "Colonel")
         self.assertEqual(Grade.objects.last().libelle, "Mokhazni")
+        # Modèles 3D : table de l'art. 28 ; aucun fichier fourni pour les hommes de rang.
+        sans_modele = Grade.objects.filter(modele_3d=None).values_list("corps", flat=True)
+        self.assertEqual(list(sans_modele), ["homme_de_rang"] * 3)
+        self.assertEqual(Grade.objects.get(code="ap_1").modele_3d, "adjudant_chef")
+        self.assertFalse(Grade.objects.filter(modele_3d="colonel_major").exists())
 
     def test_import_ne_remplace_pas_le_stock_saisi(self):
         importer_referentiels()

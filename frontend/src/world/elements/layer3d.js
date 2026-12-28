@@ -1,10 +1,11 @@
 import { MercatorCoordinate } from 'maplibre-gl'
-import { Box3, Camera, CircleGeometry, DirectionalLight, HemisphereLight, MathUtils, Matrix4, Mesh, MeshBasicMaterial, Scene, Vector3, Vector4, WebGLRenderer } from 'three'
+import { Box3, Camera, CircleGeometry, DirectionalLight, Group, HemisphereLight, MathUtils, Matrix4, Mesh, MeshBasicMaterial, Scene, Vector3, Vector4, WebGLRenderer } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { GROSSISSEMENT, ZOOM_VISIBLE } from './echelle'
 import { MODELES } from './modeles'
 
 const RAYON = 6371008.8
+const MARGE = 600 // px : un modèle plus loin que cela du bord n'est pas dessiné
 const HAUT = new Vector3(0, 1, 0)
 
 export function eclairer(scene) {
@@ -55,26 +56,36 @@ function cache({ lat, lng }, plan) {
 // Couche MapLibre qui dessine les éléments avec Three.js, dans le contexte WebGL de la carte.
 export function createElementsLayer() {
   const loader = new GLTFLoader()
+  const fichiers = new Map()
   const modeles = new Map()
   const deplaces = new Map()
   const camera = new Camera()
   let carte, renderer
   let elements = []
 
+  // Un fichier commun à plusieurs modèles (le corps des grades) n'est chargé qu'une fois.
+  function charger(url) {
+    if (!fichiers.has(url)) {
+      const fichier = loader.loadAsync(url)
+      fichier.catch(() => fichiers.delete(url)) // nouvel essai au prochain affichage
+      fichiers.set(url, fichier)
+    }
+    return fichiers.get(url)
+  }
   function modele(cle) {
     if (!modeles.has(cle)) {
-      const scene = new Scene()
-      eclairer(scene)
       modeles.set(cle, null)
-      loader.load(
-        MODELES[cle].url,
-        (gltf) => {
-          poser(scene, gltf.scene, MODELES[cle].sol)
+      Promise.all(MODELES[cle].urls.map(charger)).then(
+        (parties) => {
+          const scene = new Scene()
+          eclairer(scene)
+          const objet = new Group()
+          for (const { scene: partie } of parties) objet.add(partie.clone()) // géométries partagées
+          poser(scene, objet, MODELES[cle].sol)
           modeles.set(cle, scene)
           carte?.triggerRepaint()
         },
-        undefined,
-        () => modeles.delete(cle), // nouvel essai au prochain affichage
+        () => modeles.delete(cle),
       )
     }
     return modeles.get(cle)
@@ -106,6 +117,7 @@ export function createElementsLayer() {
     render(gl, { defaultProjectionData }) {
       const { mainMatrix, projectionTransition, clippingPlane } = defaultProjectionData
       if (carte.getZoom() < ZOOM_VISIBLE) return
+      const { clientWidth, clientHeight } = carte.getCanvas()
       const principal = new Matrix4().fromArray(mainMatrix)
       const globe = projectionTransition > 0
       const cap = MathUtils.degToRad(carte.getBearing())
@@ -115,7 +127,8 @@ export function createElementsLayer() {
       const visibles = elements
         .map((e) => ({ ...e, ...deplaces.get(e.id) }))
         .filter((e) => !globe || !cache(e, clippingPlane))
-        .map((e) => ({ ...e, y: carte.project([e.lng, e.lat]).y }))
+        .map((e) => ({ ...e, ...carte.project([e.lng, e.lat]) }))
+        .filter(({ x, y }) => x > -MARGE && y > -MARGE && x < clientWidth + MARGE && y < clientHeight + MARGE)
         .sort((a, b) => a.y - b.y)
       renderer.resetState()
       for (const e of visibles) {

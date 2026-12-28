@@ -4,17 +4,23 @@ __pycache__/
 *.egg-info/
 .venv*/
 venv/
-.coverage
-htmlcov/
+*.sqlite3
 
-# Secrets et configuration locale
+# Secrets
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 
-# Django : fichiers privés et générés
-backend/var/
-staticfiles/
+# Backups
+*.dump
+*.zip
+*.bak
+backups/
+
+# Logs
+*.log
 
 # Node
 node_modules/
@@ -22,14 +28,13 @@ dist/
 .vite/
 *.local
 
-# Journaux
-*.log
-
-# Sauvegardes
-*.dump
-*.zip
-*.bak
-
 # IDE
 .vscode/
 .idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Django : fichiers privés et générés
+backend/var/

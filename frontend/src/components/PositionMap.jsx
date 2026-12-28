@@ -7,6 +7,7 @@ const PositionMap3D = lazy(() => import('../world/elements/PositionMap3D'))
 
 // Carte d'une position { lat, lng }. Avec `onPick`, un clic choisit la position.
 // Avec `elements`, la carte est en 3D et montre les éléments de la mission (world/elements).
+// `palette` : grades et types de véhicule proposés en saisie, tels que lus par loadReferentials.
 export default function PositionMap(props) {
   const Carte = props.elements ? PositionMap3D : LeafletPosition
   // La place de la carte est réservée pendant son chargement, pour ne pas déplacer les boutons dessous.

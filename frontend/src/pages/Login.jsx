@@ -202,7 +202,7 @@ export default function Login() {
           </div>
 
           {error && (
-            <p style={{
+            <p role="alert" style={{
               color: '#f87171', margin: 0, fontSize: 14, background: 'rgba(248,113,113,.10)',
               padding: '10px 12px', borderRadius: 10, border: '1px solid rgba(248,113,113,.3)',
             }}>{error}</p>

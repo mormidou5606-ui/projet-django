@@ -50,8 +50,9 @@ class CommuneAdmin(GISModelAdmin):
 
 @admin.register(models.Grade)
 class GradeAdmin(admin.ModelAdmin):
-    list_display = ("rang", "libelle", "corps", "equivalence_far")
+    list_display = ("rang", "libelle", "corps", "equivalence_far", "modele_3d")
     list_display_links = ("libelle",)
+    list_editable = ("modele_3d",)
     list_filter = ("corps",)
     search_fields = ("code", "libelle")
 
@@ -70,7 +71,8 @@ class TypeMissionAdmin(admin.ModelAdmin):
 
 @admin.register(models.TypeVehicule)
 class TypeVehiculeAdmin(admin.ModelAdmin):
-    list_display = ("libelle", "code")
+    list_display = ("libelle", "code", "modele_3d")
+    list_editable = ("modele_3d",)
 
 
 @admin.register(models.ArticleMateriel)

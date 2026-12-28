@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 // Services publics appelés par la carte (tuiles, relief, séismes, météo, recherche de lieux).
-const TILES = 'https://tile.googleapis.com https://services.arcgisonline.com https://a.tile.opentopomap.org https://s3.amazonaws.com'
+const TILES = 'https://tiles.openfreemap.org https://tile.googleapis.com https://services.arcgisonline.com https://a.tile.opentopomap.org https://s3.amazonaws.com'
 const DATA = 'https://earthquake.usgs.gov https://eonet.gsfc.nasa.gov https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org'
 const CSP = [
   "default-src 'self'",

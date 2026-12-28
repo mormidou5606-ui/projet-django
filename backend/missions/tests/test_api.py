@@ -205,8 +205,15 @@ class CreationTests(ApiMissionTestCase):
         self.assertEqual(self.creer()["reference"], f"FA-{annee}-002")
 
     def test_elements_3d(self):
-        agent = {"modele": "agent", "latitude": 32.0, "longitude": -6.0, "orientation": 0}
-        fourgon = {"modele": "fourgon", "latitude": 32.0001, "longitude": -6.0, "orientation": 90}
+        generique = {"grade": None, "vehicule": None}
+        agent = {
+            "modele": "agent", "nom": "Agent FA", **generique,
+            "latitude": 32.0, "longitude": -6.0, "orientation": 0,
+        }  # fmt: skip
+        fourgon = {
+            "modele": "fourgon", "nom": "Fourgon FA", **generique,
+            "latitude": 32.0001, "longitude": -6.0, "orientation": 90,
+        }  # fmt: skip
         r = self.creer(elements=[agent, fourgon])
         self.assertEqual(r["elements"], [agent, fourgon])
         ligne = self.client.get("/api/missions/").data["results"][0]
@@ -235,6 +242,76 @@ class CreationTests(ApiMissionTestCase):
                 self.assertIn("elements", self.appel("patch", chemin, {"elements": [refus]}, 400)["errors"])
         self.appel("patch", chemin, {"elements": [agent] * 51}, 400)
         self.assertEqual(self.appel("patch", chemin, {"elements": []}, 200)["elements"], [])
+
+    def test_elements_grades_et_vehicules(self):
+        place = {"latitude": 32.0, "longitude": -6.0, "orientation": 45}
+        inspecteur = {"grade": "inspecteur_1", **place}
+        # Le modèle vient de l'administration : celui de la saisie est ignoré.
+        r = self.creer(elements=[{**inspecteur, "modele": "agent"}])
+        element = r["elements"][0]
+        self.assertEqual(
+            (element["nom"], element["modele"], element["grade"], element["vehicule"]),
+            ("Inspecteur de 1ère classe", "capitaine", "inspecteur_1", None),
+        )
+        chemin = f"{r['id']}/"
+        for refus in (
+            {"grade": "mokhazni", **place},  # aucun modèle fourni
+            {"grade": "capitaine", **place},  # grade FAR, pas FA
+            {"vehicule": "ambulance", **place},
+            {"grade": "inspecteur_1", "vehicule": "ambulance", **place},
+        ):
+            with self.subTest(refus):
+                self.assertIn("elements", self.appel("patch", chemin, {"elements": [refus]}, 400)["errors"])
+        m.TypeVehicule.objects.filter(code="ambulance").update(modele_3d="fourgon")
+        r = self.appel("patch", chemin, {"elements": [inspecteur, {"vehicule": "ambulance", **place}]}, 200)
+        self.assertEqual([e["nom"] for e in r["elements"]], ["Inspecteur de 1ère classe", "Ambulance"])
+        with self.assertNumQueries(7):  # une requête par relation, quel que soit le nombre d'éléments
+            self.client.get("/api/missions/")
+
+    def test_palette(self):
+        def ambulance():
+            return next(t for t in self.appel("get", "referentiels/")["vehicle_types"] if t["code"] == "ambulance")
+
+        r = self.appel("get", "referentiels/")
+        self.assertEqual(
+            r["grades"][0],
+            {
+                "code": "ip_exceptionnelle",
+                "libelle": "Inspecteur principal de classe exceptionnelle",
+                "corps": "Inspecteurs principaux",
+                "modele": "colonel",
+            },
+        )
+        self.assertEqual([g["modele"] for g in r["grades"][-3:]], [None] * 3)
+        self.assertEqual((ambulance()["total"], ambulance()["disponibles"]), (1, 1))
+        self.vehicule.etat = "maintenance"
+        self.vehicule.save()
+        self.assertEqual((ambulance()["total"], ambulance()["disponibles"]), (1, 0))
+        self.comme("aucun")
+        self.assertEqual(ambulance()["total"], 0)
+
+    def test_zone_tracee(self):
+        zone = [[-6.0, 32.0], [-5.99, 32.0], [-5.99, 32.01]]
+        r = self.creer(zone=zone)
+        self.assertEqual(r["zone"], zone)
+        self.assertEqual(self.client.get("/api/missions/").data["results"][0]["zone"], zone)
+        chemin = f"{r['id']}/"
+        self.assertEqual(self.appel("patch", chemin, {"zone": zone}, 200)["version"], r["version"])
+        for refus in (
+            zone[:2],
+            zone * 34,
+            "zone",
+            [[-6.0], *zone[1:]],
+            [["x", 32.0], *zone[1:]],
+            [[2.35, 48.85], *zone[1:]],
+            [[-6.0, 32.0], [-5.99, 32.01], [-5.99, 32.0], [-6.0, 32.01]],  # côtés croisés
+            [[-6.0, 32.0], [-5.99, 32.0], [-5.98, 32.0]],  # points alignés
+        ):
+            with self.subTest(refus):
+                self.assertIn("zone", self.appel("patch", chemin, {"zone": refus}, 400)["errors"])
+        r = self.appel("patch", chemin, {"zone": None}, 200)
+        self.assertIsNone(r["zone"])
+        self.assertIn("zone", r["history"][-1]["detail"] + r["history"][0]["detail"])
 
     def test_saisies_invalides(self):
         for champ, valeur in (
@@ -291,6 +368,20 @@ class CreationTests(ApiMissionTestCase):
         self.agir(pk, "soumettre")
         self.agir(pk, "refuser", role="cmd_provincial", reason="À compléter")
         self.appel("delete", f"{pk}/", attendu=409)
+
+
+class PerimetreEcritureTests(ApiMissionTestCase):
+    def test_structure_desactivee(self):
+        self.comme("total")
+        RescueTeam.objects.filter(pk=self.unite.pk).update(actif=False)
+        self.assertIn("unit_id", self.creer(attendu=400)["errors"])
+
+    def test_mission_confiee_hors_du_perimetre(self):
+        """Une écriture ne doit ni sortir la mission du périmètre, ni en révéler le contenu."""
+        pk = self.creer()["id"]
+        r = self.client.patch(f"{URL}{pk}/", {"unit_id": self.ailleurs.pk}, format="json")
+        self.assertIn(r.status_code, (400, 403))
+        self.assertEqual(m.Mission.objects.get(pk=pk).structure, self.unite)
 
 
 class FondementTests(ApiMissionTestCase):
@@ -563,6 +654,39 @@ class AffectationTests(ApiMissionTestCase):
         self.assertEqual(self.appel("delete", f"{a}/{chemin}")["materials"], [])
 
 
+    def test_stock_et_vehicule_recontroles_au_changement_de_dates(self):
+        """RG-26 pour le matériel et les véhicules."""
+        apres = {"start_at": heure(4).isoformat(), "end_at": heure(5).isoformat()}
+        a, b = self.creer()["id"], self.creer(**apres)["id"]
+        ligne = {"planned": 8, "assigned": 8, "condition": "bon"}
+        for pk in (a, b):
+            self.appel("put", f"{pk}/materiel/{self.article.pk}/", ligne)
+        avancer = {"start_at": heure(2).isoformat()}
+        r = self.appel("patch", f"{b}/", avancer, 409)
+        self.assertIn("stock insuffisant", r["detail"])
+        self.appel("delete", f"{b}/materiel/{self.article.pk}/")
+        for pk in (a, b):
+            self.appel("post", f"{pk}/vehicules/", {"vehicle_ids": [self.vehicule.pk]})
+        r = self.appel("patch", f"{b}/", avancer, 409)
+        self.assertIn("FICTIF-V1", r["detail"])
+
+    def test_affectations_absentes_ou_desactivees(self):
+        pk = self.creer()["id"]
+        ligne = {"planned": 1, "assigned": 1, "condition": "bon"}
+        self.appel("put", f"{pk}/materiel/999999/", ligne, 404)
+        for chemin in ("vehicules", "materiel", "personnel"):
+            self.appel("delete", f"{pk}/{chemin}/999999/", attendu=404)
+        self.appel("patch", f"{pk}/personnel/999999/", {"role": "Agent"}, 404)
+        m.ArticleMateriel.objects.filter(pk=self.article.pk).update(actif=False)
+        self.appel("put", f"{pk}/materiel/{self.article.pk}/", ligne, 409)
+
+    def test_meme_fonction_sans_nouvel_evenement(self):
+        pk = self.creer()["id"]
+        evenements = len(self.affecter(pk, (0, "Agent"))["history"])
+        r = self.appel("patch", f"{pk}/personnel/{self.agents[0].pk}/", {"role": "Agent"})
+        self.assertEqual(len(r["history"]), evenements)
+
+
 class DroitsTests(ApiMissionTestCase):
     def test_authentification_obligatoire(self):
         self.client.force_authenticate(None)
@@ -702,6 +826,19 @@ class DocumentTests(ApiMissionTestCase):
                 self.deposer(pk, nom=nom, contenu=contenu, attendu=400)
         self.assertEqual(self.fichiers(), [])
 
+    def test_dix_pieces_au_maximum(self):
+        pk = self.creer()["id"]
+        for i in range(10):
+            self.deposer(pk, nature="piece_mission", nom=f"{i}.pdf")
+        self.deposer(pk, nature="piece_mission", nom="11.pdf", attendu=409)
+        self.assertEqual(len(self.fichiers()), 10)
+
+    def test_document_ou_mission_introuvable(self):
+        pk = self.creer()["id"]
+        for methode in ("get", "delete"):
+            self.appel(methode, f"{pk}/documents/999999/", attendu=404)
+        self.appel("get", "999999/documents/1/", attendu=404)
+
     def test_document_d_une_autre_mission(self):
         a, b = self.creer()["id"], self.creer()["id"]
         piece = self.deposer(a)["id"]
@@ -724,6 +861,7 @@ class ListeEtAuditTests(ApiMissionTestCase):
             ({"status": "planifiee"}, {a}),
             ({"group": "a_valider"}, {b}),
             ({"group": "preparation"}, {a, b}),
+            ({"group": "ouverte"}, {a, b}),
             ({"unit": self.unite.pk}, {a, b}),
             ({"from": jour(20)}, {b}),
             ({"to": jour(10)}, {a}),

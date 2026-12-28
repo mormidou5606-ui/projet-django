@@ -144,6 +144,32 @@ class ImportTests(EchangesTestCase):
                 self.assertEqual(r.status_code, 400)
                 self.assertIn("fichier", r.data["errors"])
 
+    def test_geojson_structure_projection_et_taille(self):
+        for contenu in (
+            {"type": "FeatureCollection"},
+            {"type": "FeatureCollection", "features": {}},
+            {"type": "FeatureCollection", "features": [], "crs": {"name": "EPSG:3857"}},
+            {"type": "FeatureCollection", "features": [{}] * 1001},
+        ):
+            with self.subTest(str(contenu)[:60]):
+                r = self.envoyer(json.dumps(contenu), "sites.geojson")
+                self.assertEqual(r.status_code, 400, r.data)
+        self.assertEqual(self.envoyer(ENTETE + BONNE * 1001).status_code, 400)
+        self.assertEqual(PointInteret.objects.count(), 0)
+
+    def test_date_et_coordonnees_illisibles(self):
+        entete = ENTETE.strip() + ";Date vérification\n"
+        for ligne in (
+            BONNE.strip() + ";31/02/2026\n",
+            BONNE.strip() + ";2026-02-31\n",
+            BONNE.replace("32,5", "nord").strip() + ";\n",
+            BONNE.replace("32,5", "95").strip() + ";\n",
+            BONNE.replace("32,5", "").strip() + ";\n",
+        ):
+            with self.subTest(ligne):
+                r = self.envoyer(entete + ligne)
+                self.assertEqual((r.status_code, r.data["valides"]), (200, 0), r.data)
+
     def test_geojson_entites_mal_formees(self):
         p = {"nom": "A", "categorie": "sante", "source": "T"}
         entites = [

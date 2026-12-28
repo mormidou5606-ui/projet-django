@@ -22,9 +22,9 @@ const call = async (method, path, data, config) => {
     throw toError(error)
   }
 }
-const pages = async (path) => {
+const pages = async (path, params) => {
   try {
-    return (await allPages(BASE + path)).data
+    return (await allPages(BASE + path, { params })).data
   } catch (error) {
     throw toError(error)
   }
@@ -71,6 +71,7 @@ export function missionFromApi(m) {
     cancellation: decision(m.cancellation),
     // Absents si l'utilisateur n'a pas accès au volet interne.
     elements: m.elements || [],
+    zone: m.zone || [],
     personnel: m.personnel || [],
     assigned_vehicles: m.assigned_vehicles || [],
     materials: m.materials || [],
@@ -112,7 +113,8 @@ const WRITERS = {
   unit_id: numberOrNull,
   chief: text,
   staff: Number,
-  elements: (v) => (v || []).map(({ modele, latitude, longitude, orientation }) => ({ modele, latitude, longitude, orientation })),
+  elements: (v) => (v || []).map(({ modele, grade, vehicule, latitude, longitude, orientation }) => ({ modele, grade: grade || null, vehicule: vehicule || null, latitude, longitude, orientation })),
+  zone: (v) => (v?.length ? v : null),
   vehicles: positiveOnly,
   equipment: (v) => v || [],
   equipment_other: text,
@@ -132,7 +134,8 @@ export function changedFields(before, after) {
 const payload = (data, fields) => Object.fromEntries(fields.map((k) => [k, WRITERS[k](data[k])]))
 
 // --- Lecture ---------------------------------------------------------------
-export const listMissions = async () => (await pages('')).map(missionFromApi)
+// `params` : filtres de l'API, par exemple { group: 'ouverte' }.
+export const listMissions = async (params) => (await pages('', params)).map(missionFromApi)
 
 // null si la mission n'existe pas ou se trouve hors du périmètre de l'utilisateur.
 export const getMission = (id) =>
@@ -145,7 +148,9 @@ export async function loadReferentials() {
   const r = await call('get', 'referentiels/')
   return {
     types: r.types.map((t) => ({ value: t.code, label: t.libelle, short: t.libelle_court, needsSite: t.exige_site })),
-    vehicleTypes: r.vehicle_types.map((t) => ({ value: t.code, label: t.libelle })),
+    vehicleTypes: r.vehicle_types.map((t) => ({ value: t.code, label: t.libelle, modele: t.modele, total: t.total, disponibles: t.disponibles })),
+    grades: r.grades || [],
+    generiques: r.modeles_generiques || [],
     functions: r.functions,
     catalog: r.catalog.map((c) => ({ id: c.id, name: c.designation, category: c.categorie, stock: c.stock_total })),
     units: r.units.map((u) => ({ id: String(u.id), name: u.name, type: u.type })),

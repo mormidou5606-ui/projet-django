@@ -83,7 +83,8 @@ const doc = (id) => ({ id, name: `${id}.pdf`, type: 'application/pdf', size: 10,
 test('liste : toutes les pages, dates locales et champs dérivés', async () => {
   let page = 0
   routes['get '] = () => (++page === 1 ? [200, { results: [row()], next: 'x' }] : [200, { results: [row({ id: 2, report_status: 'soumis', status: 'en_cours' })], next: null }])
-  const rows = await s.listMissions()
+  const rows = await s.listMissions({ group: 'ouverte' })
+  assert.deepEqual(calls.map((c) => [c.params.group, c.params.page]), [['ouverte', 1], ['ouverte', 2]])
   assert.deepEqual(rows.map((m) => m.id), [1, 2])
   assert.equal(rows[0].start_at, '2027-01-10T08:00')
   assert.equal(rows[0].end_date, '2027-01-12')
@@ -242,7 +243,9 @@ test('référentiels et véhicules', async () => {
     200,
     {
       types: [{ code: 'protection_site', libelle: 'Protection', libelle_court: 'Site', exige_site: true }],
-      vehicle_types: [{ code: 'ambulance', libelle: 'Ambulance' }],
+      vehicle_types: [{ code: 'ambulance', libelle: 'Ambulance', modele: null, total: 2, disponibles: 1 }],
+      grades: [{ code: 'ip_1', libelle: 'Inspecteur principal de 1re classe', corps: 'Inspecteurs principaux', modele: 'colonel' }],
+      modeles_generiques: [],
       functions: ['Agent'],
       catalog: [{ id: 1, designation: 'Radio', categorie: 'Transmissions', stock_total: 0 }],
       units: [{ id: 5, name: 'Unité', type: 'autre' }],
@@ -253,6 +256,7 @@ test('référentiels et véhicules', async () => {
   ]
   const refs = await s.loadReferentials()
   assert.equal(refs.types[0].needsSite, true)
+  assert.deepEqual([refs.vehicleTypes[0].disponibles, refs.grades[0].modele], [1, 'colonel'])
   assert.equal(refs.units[0].id, '5')
   assert.ok(can(refs.rights, 'create'))
   assert.equal(s.vehicleStatus({ etat: 'disponible' }, { status: 'en_cours' }), 'en_mission')

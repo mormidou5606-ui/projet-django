@@ -48,11 +48,37 @@ class Commune(models.Model):
 
 
 class Corps(models.TextChoices):
+    """Corps de l'art. 27."""
+
     INSPECTEUR_PRINCIPAL = "inspecteur_principal", "Inspecteurs principaux"
     INSPECTEUR = "inspecteur", "Inspecteurs"
-    ASSISTANT_PRINCIPAL = "assistant_principal", "Assistants principaux"
-    ASSISTANT = "assistant", "Assistants"
+    ASSISTANT_PRINCIPAL = "assistant_principal", "Moussaïds principaux"
+    ASSISTANT = "assistant", "Moussaïds"
     HOMME_DE_RANG = "homme_de_rang", "Hommes de rang"
+
+
+class ModelePersonnel(models.TextChoices):
+    """Modèles 3D du personnel (frontend : world/elements/modeles.js).
+
+    Les noms sont ceux des fichiers fournis, pas des grades des Forces Auxiliaires.
+    """
+
+    AGENT = "agent", "Agent FA (générique)"
+    SERGENT = "sergent", "Fichier « 1 - Sergent »"
+    SERGENT_CHEF = "sergent_chef", "Fichier « 2 - Sergent-chef »"
+    ADJUDANT = "adjudant", "Fichier « 3 - Adjudant »"
+    ADJUDANT_CHEF = "adjudant_chef", "Fichier « 4 - Adjudant-chef »"
+    SOUS_LIEUTENANT = "sous_lieutenant", "Fichier « 1 - Sous-lieutenant »"
+    LIEUTENANT = "lieutenant", "Fichier « 2 - Lieutenant »"
+    CAPITAINE = "capitaine", "Fichier « 3 - Capitaine »"
+    COMMANDANT = "commandant", "Fichier « 1 - Commandant »"
+    LIEUTENANT_COLONEL = "lieutenant_colonel", "Fichier « 2 - Lieutenant-colonel »"
+    COLONEL = "colonel", "Fichier « 3 - Colonel »"
+    COLONEL_MAJOR = "colonel_major", "Fichier « 4 - Colonel Major »"
+
+
+class ModeleVehicule(models.TextChoices):
+    FOURGON = "fourgon", "Fourgon FA"
 
 
 class Grade(models.Model):
@@ -63,11 +89,16 @@ class Grade(models.Model):
     corps = models.CharField(max_length=25, choices=Corps)
     rang = models.PositiveSmallIntegerField(unique=True, help_text="1 = le plus élevé")
     equivalence_far = models.CharField("équivalence FAR", max_length=60, null=True, blank=True)
+    modele_3d = models.CharField(
+        "modèle 3D", max_length=20, choices=ModelePersonnel, null=True, blank=True,
+        help_text="Vide : le grade n'est pas plaçable sur la carte.",
+    )  # fmt: skip
 
     class Meta:
         ordering = ["rang"]
         constraints = [
             choix_ck("grade_corps_ck", "corps", Corps),
+            choix_ck("grade_modele_ck", "modele_3d", ModelePersonnel, facultatif=True),
             models.CheckConstraint(condition=Q(rang__gt=0), name="grade_rang_ck"),
         ]
 
@@ -114,11 +145,18 @@ class TypeMission(models.Model):
 class TypeVehicule(models.Model):
     code = models.CharField(max_length=30, unique=True)
     libelle = models.CharField("libellé", max_length=80, unique=True)
+    modele_3d = models.CharField(
+        "modèle 3D", max_length=20, choices=ModeleVehicule, null=True, blank=True,
+        help_text="Vide : le véhicule n'est pas plaçable sur la carte.",
+    )  # fmt: skip
 
     class Meta:
         ordering = ["libelle"]
         verbose_name = "type de véhicule"
         verbose_name_plural = "types de véhicule"
+        constraints = [
+            choix_ck("type_vehicule_modele_ck", "modele_3d", ModeleVehicule, facultatif=True)
+        ]
 
     def __str__(self):
         return self.libelle

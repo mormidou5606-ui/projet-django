@@ -14,7 +14,27 @@ Cliquer sur un en-tête pour passer du tri croissant au tri décroissant puis re
 
 ## Monde 2D
 
-Ouvrir /globe pour la carte mondiale plate, le relief ombré et la météo horaire. Cette adresse reste compatible avec les anciens favoris. Le rendu nécessite WebGL 2. L’atlas du Maroc reste disponible sur /carte.
+Ouvrir /globe pour la carte du Maroc, le relief ombré et la météo horaire. Cette adresse reste compatible avec les anciens favoris. Le rendu nécessite WebGL 2. L’atlas du Maroc reste disponible sur /carte.
+
+Toutes les cartes sont centrées sur le Maroc : les pays voisins restent en retrait (satellite assombri, sans nom ni frontière), et le déplacement est limité à cette zone. Le tracé (`frontend/src/world/data/voisins.geojson`) est produit par `tools/voisins.py`.
+
+Fonds de carte : Satellite, Plan (rues et noms Esri à partir du zoom 8, fond sans texte avant) et Relief.
+
+### Missions et unités responsables
+
+Choisir une mission, dans le panneau ou sur la carte, centre la carte sur son unité responsable : son repère est mis en avant, les autres sont atténués, et une popup donne l'unité, la mission et son statut. Les zones de toutes les missions affichées sont teintées en transparence, sans sélection (case « Zones des missions ») ; choisir une mission renforce la sienne et atténue les autres. Elle se trace à la main dans le formulaire, étape « Localisation et personnel », outil « Zone » : 3 à 100 points, à glisser pour les ajuster. Quatre outils : polygone, cercle, rectangle et tracé libre ; une mission a une seule zone, enregistrée comme une liste de points quel que soit l'outil. Sans tracé, un cercle indicatif entoure le lieu : 800 m, ou plus pour une surveillance ou une patrouille en cours. La couleur des repères, des badges et de cette zone est celle du statut. « Voir le lieu de mission » rejoint ensuite la mission et ses éléments 3D ; fermer la popup annule la sélection. Les missions viennent de `/api/missions/`, limitées aux habilitations de l'utilisateur, et la position des unités de `/api/teams/` : une unité sans coordonnées n'a pas de repère, et la carte se centre alors sur la mission.
+
+### Palette de la carte d'une mission
+
+La palette du formulaire a trois catégories, avec une recherche :
+
+- **Personnel** : les 14 grades de l'article 27 du dahir n° 1-17-71, par corps et dans l'ordre hiérarchique, lus depuis l'API. « Formes » place d'un clic un groupe d'agents du grade choisi (ligne, V, carré…) ; chaque agent devient ensuite un élément ordinaire. Un clic sur un élément ouvre une barre au-dessus de sa tête pour le tourner ou le retirer ; le glisser le déplace.
+- **Véhicules** : les types dont un véhicule au moins est enregistré, inactifs s'il n'y a pas de modèle 3D ou aucun véhicule disponible dans le périmètre de l'utilisateur (détail au survol). « Fourgon FA » est un modèle sans type précis.
+- **Zones** : les quatre outils de tracé.
+
+Le modèle 3D d'un grade ou d'un type de véhicule se règle dans l'administration Django (champ « modèle 3D ») ; sans modèle, l'entrée est affichée mais inactive. Les correspondances initiales suivent la table de l'article 28, car les fichiers fournis portent les noms des grades des FAR. Il manque un modèle pour Mokaddem-chef, Mokaddem, Mokhazni et les six types de véhicule. Le fichier « Colonel Major » est importé mais n'est associé à aucun grade : il ne figure pas dans l'article 28.
+
+Les fichiers des grades (`frontend/public/models/`) ne contiennent que les insignes, posés sur un corps commun chargé une seule fois. `bande_pantalon.glb` ajoute la bande noire du pantalon à partir de Lieutenant.
 
 ## Atlas GeoAI
 
@@ -182,7 +202,9 @@ nécessitent une authentification.
 - **Satellite** : Esri World Imagery, niveau natif adaptatif 19 près de Casablanca,
   Rabat, Marrakech, Fès, Agadir, Tanger et Oujda, dans un rayon de 3 km ; niveau natif 18
   au nord de ~28,7°N et 17 dans le grand sud, selon la couverture réelle du fournisseur.
-- **Plan** : tuiles OpenStreetMap jusqu'au niveau natif 19.
+- **Plan** (fond par défaut, sur la carte principale et dans les missions) : carte vectorielle OpenFreeMap,
+  données OpenStreetMap, sans clé ; bâtiments en 3D à partir du zoom 14. Les frontières et les noms de pays
+  du fournisseur sont retirés : l'application trace les siennes.
 
 Le zoom d'affichage est limité à 19. Augmenter davantage ne fournit pas de
 détail supplémentaire et peut afficher des tuiles indisponibles chez le fournisseur.
@@ -191,7 +213,7 @@ détail supplémentaire et peut afficher des tuiles indisponibles chez le fourni
 
 Une base avec `DATA_ORIGIN=demo` n'affiche que des points d'intérêt fictifs. Les autres bases ne les affichent jamais.
 
-Pour une démonstration, utiliser **scripts/demo.py**.
+Pour une démonstration, utiliser **scripts/demo.py**. Le script crée aussi trois unités et cinq missions fictives, une par statut ouvert (`seed_missions_demo`, refusé hors de `DATA_ORIGIN=demo`).
 
 Pour ajouter uniquement les 21 entrées territoriales de la Zone Sud (19 provinces
 et 2 préfectures) aux équipes de secours, depuis `backend/` :
@@ -247,4 +269,7 @@ Les 14 dernières sauvegardes restent dans `Sauvegardes\ForcesAuxiliaires`, dans
 npm.cmd --prefix frontend test
 npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend run test:e2e
 ```
+
+`test:e2e` ([frontend/e2e/](frontend/e2e/)) joue les parcours complets dans un vrai navigateur : connexion et permissions, cycle d'une mission, éléments 3D, comptes rendus, sites FA, imports et exports. La commande crée sa propre base PostgreSQL `e2e_…`, avec des données fictives, puis la supprime ; la base de travail et ses pièces jointes ne sont pas touchées. Elle utilise le Chromium de Playwright (`npx playwright-core install chromium`, dans `frontend/`), sinon Edge ou Chrome ; `E2E_BROWSER` peut indiquer un autre Chromium.

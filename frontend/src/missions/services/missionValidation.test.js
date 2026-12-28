@@ -81,6 +81,16 @@ test('édition : un début déjà passé et inchangé reste valide', () => {
   assert.equal(validateStep(1, { ...m, staff: '2' }, now, { ...m, personnel: [1, 2, 3] }).staff, 'staff_below_assigned')
 })
 
+test('zone tracée : facultative, trois points au moins, sans croisement', () => {
+  const check = (zone) => validateStep(1, { ...valid, zone }, now).zone
+  const carre = [[0, 0], [2, 0], [2, 2], [0, 2]]
+  assert.equal(check([]), undefined)
+  assert.equal(check(carre.slice(0, 2)), 'zone_incomplete')
+  assert.equal(check(carre.slice(0, 3)), undefined)
+  assert.equal(check(carre), undefined)
+  assert.equal(check([carre[0], carre[2], carre[1], carre[3]]), 'zone_crossed')
+})
+
 test('compte rendu : brouillon souple, soumission complète', () => {
   const mission = { start_at: '2026-12-24T08:00', started_at: '2026-12-24T09:00' }
   const at = '2026-12-24T12:00'

@@ -1,8 +1,7 @@
-import { nationalQuakes } from '../national'
+import { morocco, nationalQuakes } from '../national'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Globe2,
   Layers,
   Search,
   X,
@@ -20,7 +19,6 @@ import {
   LocateFixed,
   ChevronDown,
   ChevronRight,
-  CircleDot,
   Building2,
 } from 'lucide-react'
 import quakesUrl from '../world/data/quakes.json?url'
@@ -32,7 +30,7 @@ import names from '../assets/region_labels.json'
 import WorldMap from '../world/WorldMap'
 import { GOOGLE_KEY } from '../world/useGoogleBase'
 import { Seismic } from '../world/Insight'
-import { listMissions, missionPosition, statusLabel, MISSION_TYPES } from '../missions/services/missionsService'
+import { listMissions, missionPosition, MISSION_TYPES, STATUS_COLORS } from '../missions/services/missionsService'
 import { POINTS_OF_INTEREST } from '../world/data/publicPlaces'
 import { useDebouncedValue } from '../missions/hooks/useDebouncedValue'
 import { NO_FILTER, faCategory, filterFaPois } from '../world/fa/faPoi'
@@ -40,7 +38,11 @@ import { useAuth } from '../auth'
 import PoiForm from '../world/fa/PoiForm'
 import { useFaPois } from '../world/fa/useFaPois'
 import FaPanel, { FaCard } from '../world/fa/FaPanel'
+import UniteCard, { StatusBadge } from '../world/unites/UniteCard'
+import { statutUnite, unitesResponsables } from '../world/unites/unites'
+import { useTeams } from '../world/unites/useTeams'
 import { pourCarte } from '../world/elements/modeles'
+import { ZOOM_MIN } from '../world/cadre'
 import { INCLINAISON, ZOOM_MAX, ZOOM_PRES } from '../world/elements/echelle'
 import '../world/globe.css'
 import '../world/globe-ops.css'
@@ -61,8 +63,23 @@ const arabicRegions = [
 ]
 const normalize = (s) =>
   s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim()
+// Lieux du Maroc seulement : aucun nom hors des 12 régions.
+// Place prise par le panneau des missions et la barre d'outils au-dessus de la carte.
+function marges() {
+  const bas = innerWidth <= 760 // le panneau passe en bas, sur 42 % de la hauteur au plus
+  const side = document.querySelector('.gm-side')?.getBoundingClientRect()
+  const tools = document.querySelector('.gm-tools')?.getBoundingClientRect()
+  const earth = document.querySelector('.earth')?.getBoundingClientRect()
+  if (!side || !tools || !earth) return 40
+  return { top: tools.bottom - earth.top + 16, right: 64, bottom: bas ? earth.height * 0.42 + 20 : 24, left: bas ? 16 : side.right - earth.left + 16 + (earth.right - side.right) * 0.13 } // un peu à droite du centre
+}
+const surLaCarte = ([lng, lat, kind, , , en]) => {
+  if (['commune', 'province'].includes(kind)) return true
+  if (kind !== 'country') return morocco([lng, lat])
+  return en === 'Morocco'
+}
 const initial = {
-  regions: false,
+  regions: true,
   admin: false,
   hydro: false,
   terrain: false,
@@ -133,7 +150,7 @@ function Finder({ places, visit, lang }) {
     const timer = setTimeout(() => {
       fetch(
         'https://geocoding-api.open-meteo.com/v1/search?' +
-          new URLSearchParams({ name: key, count: 6, language: lang }),
+          new URLSearchParams({ name: key, count: 30, language: lang }),
         {
           signal: c.signal,
           credentials: 'omit',
@@ -144,7 +161,7 @@ function Finder({ places, visit, lang }) {
         .then((d) =>
           result({
             key,
-            rows: (d.results || []).map((v) => ({
+            rows: (d.results || []).filter((v) => morocco([v.longitude, v.latitude])).slice(0, 6).map((v) => ({
               name: v.name,
               lat: v.latitude,
               lng: v.longitude,
@@ -176,9 +193,9 @@ function Finder({ places, visit, lang }) {
         type="search"
         aria-label={w('Rechercher', 'بحث', 'Search')}
         placeholder={w(
-          'Pays, ville ou commune…',
-          'دولة أو مدينة أو جماعة…',
-          'Country, city or commune…',
+          'Ville ou commune du Maroc…',
+          'مدينة أو جماعة بالمغرب…',
+          'Moroccan city or commune…',
         )}
         value={q}
         onChange={(e) => text(e.target.value)}
@@ -218,22 +235,15 @@ const LAYER_TEXT = {
   quakes: 'Séismes · 7 jours',
 }
 const BASES = [
-  ...(GOOGLE_KEY ? [['google', 'Google']] : []),
+  ['plan', 'Plan'],
   ['satellite', 'Satellite'],
+  ...(GOOGLE_KEY ? [['google', 'Google']] : []),
   ['topo', 'Relief'],
-  ['dark', 'Nuit'],
-]
-const JUMPS = [
-  ['Afrique', 17, 2],
-  ['Europe', 15, 51],
-  ['Asie', 91, 40],
-  ['Océanie', 147, -24],
-  ['Amérique N.', -101, 44],
-  ['Amérique S.', -59, -17],
-  ['Antarctique', 0, -82],
 ]
 // Rayon indicatif (km) des zones de surveillance selon le type de mission.
 const ZONE_RADIUS = { surveillance_frontaliere: 22, protection_site: 6, patrouille_rurale: 14 }
+// Rayon (km) des autres missions, si aucune zone n'a été tracée.
+const ZONE_DEFAUT = 0.8
 const ACTIVE = ['en_cours', 'suspendue']
 // Une mission est sur la carte dès son enregistrement, jusqu'à sa clôture ou son annulation.
 const OUVERTES = ['planifiee', 'en_attente_validation', 'validee', ...ACTIVE]
@@ -247,6 +257,8 @@ function circle({ lat, lng }, km, steps = 48) {
   })
   return { type: 'Polygon', coordinates: [ring] }
 }
+// Zone tracée dans le formulaire de la mission, sinon un cercle indicatif.
+const surface = (m, km) => (m.zone.length ? { type: 'Polygon', coordinates: [[...m.zone, m.zone[0]]] } : circle(m.pos, km))
 function distanceKm(points) {
   let d = 0
   for (let i = 1; i < points.length; i++) {
@@ -283,12 +295,12 @@ export default function Globe() {
   const navigate = useNavigate()
   const quake = useQuakes()
   const [raw, cache] = useState([]),
-    [base, background] = useState(GOOGLE_KEY ? 'google' : 'satellite'),
+    [base, background] = useState('plan'),
     [layers, set] = useState(initial),
     [panel, show] = useState(''),
     [full, expand] = useState(false)
   const [pin, select] = useState(null),
-    [view, observe] = useState([30.427, -9.598, 11, 0, 0]),
+    [view, observe] = useState([28.6, -9, 5, 0, 0]),
     [fly, camera] = useState(null),
     [selected, event] = useState(null)
   // Suivi opérationnel des missions (données du module « Gestion des missions »).
@@ -301,6 +313,7 @@ export default function Globe() {
   const [types, setTypes] = useState([])
   const [withSuspended, setWithSuspended] = useState(true)
   const [focus, setFocus] = useState(null)
+  const { teams, error: teamsError } = useTeams()
   const [tool, setTool] = useState('')
   const [measure, setMeasure] = useState([])
   const [marks, setMarks] = useState([])
@@ -313,7 +326,7 @@ export default function Globe() {
   const listRef = useRef(null)
 
   useEffect(() => {
-    listMissions().then(setMissions, (e) => setMissionsError(e.message))
+    listMissions({ group: 'ouverte' }).then(setMissions, (e) => setMissionsError(e.message))
   }, [])
   useEffect(() => {
     fetch(placesUrl)
@@ -322,7 +335,7 @@ export default function Globe() {
       .catch(() => {})
   }, [])
   const places = useMemo(() => {
-    const rows = raw.map(([lng, lat, kind, fr, ar, en, detail, rank]) => ({
+    const rows = raw.filter(surLaCarte).map(([lng, lat, kind, fr, ar, en, detail, rank]) => ({
       lat,
       lng,
       kind,
@@ -381,6 +394,10 @@ export default function Globe() {
     const q = normalize(query)
     return q ? active.filter((m) => normalize([m.reference, m.title, m.unit, m.location].join(' ')).includes(q)) : active
   }, [active, query])
+  // Mission choisie et son unité : une seule source, `focus`, pour le panneau et la carte.
+  const unites = useMemo(() => unitesResponsables(listed, teams), [listed, teams])
+  const chosen = visible.missions ? listed.find((m) => m.id === focus) : undefined
+  const unite = chosen && unites.find((u) => u.id === chosen.unit_id)
   // Les compteurs ne portent que sur les missions réellement engagées.
   const engagees = active.filter((m) => ACTIVE.includes(m.status))
   const stats = {
@@ -398,26 +415,35 @@ export default function Globe() {
 
   const markers = useMemo(() => {
     const list = []
-    if (visible.missions)
+    if (visible.missions) {
+      unites.forEach((u) => list.push({ id: 'u' + u.id, kind: 'unite', lat: u.lat, lng: u.lng, label: u.name, title: `Unité responsable · ${u.name}`, color: STATUS_COLORS[statutUnite(u, focus)], active: u === unite, unite: u }))
       listed.forEach(
         (m) =>
           m.pos &&
-          list.push({ id: 'm' + m.id, kind: 'mission', modele: visible.elements && m.elements.length > 0, lat: m.pos.lat, lng: m.pos.lng, label: `${m.reference} • ${typeShort(m.type)}`, title: m.title + (m.pos.approximate ? ' (position approximative : commune)' : ''), active: focus === m.id, mission: m }),
+          list.push({ id: 'm' + m.id, kind: 'mission', modele: visible.elements && m.elements.length > 0, lat: m.pos.lat, lng: m.pos.lng, label: `${m.reference} • ${typeShort(m.type)}`, title: m.title + (m.pos.approximate ? ' (position approximative : commune)' : ''), color: STATUS_COLORS[m.status], active: focus === m.id, mission: m }),
       )
+    }
     if (visible.poi) POINTS_OF_INTEREST.forEach((p, i) => list.push({ id: 'p' + i, kind: 'poi', lat: p.lat, lng: p.lng, label: p.name, title: `${p.kind} · ${p.name}` }))
     // Un site archivé n'apparaît que dans la liste du panneau.
     if (visible.fa && !faArchives)
       faShown.forEach((p) => p.lat !== null && list.push({ id: 'fa' + p.id, kind: 'fa-' + p.categorie, lat: p.lat, lng: p.lng, label: p.nom, title: `${faCategory(p.categorie).label} · ${p.nom}`, color: faCategory(p.categorie).color, fa: p.id }))
     marks.forEach((k, i) => list.push({ ...k, kind: 'custom', label: `Repère ${i + 1}`, title: 'Repère — cliquer pour le retirer' }))
-    return list
-  }, [visible, listed, focus, marks, faShown, faArchives])
-  const zones = useMemo(
-    () => ({
+    // Une unité est mise en avant : seuls son repère et celui de sa mission gardent leur intensité.
+    return unite ? list.map((k) => ({ ...k, dim: !k.active })) : list
+  }, [visible, listed, unites, unite, focus, marks, faShown, faArchives])
+  // Zones de toutes les missions affichées, dans la couleur de leur statut ; la mission choisie ressort.
+  const zones = useMemo(() => {
+    // Une position approximative (centre de la commune) ne désigne aucune zone précise.
+    const situees = visible.zones ? listed.filter((m) => m.zone.length || (m.pos && !m.pos.approximate)) : []
+    return {
       type: 'FeatureCollection',
-      features: visible.zones ? listed.filter((m) => ACTIVE.includes(m.status) && m.pos && ZONE_RADIUS[m.type]).map((m) => ({ type: 'Feature', properties: {}, geometry: circle(m.pos, ZONE_RADIUS[m.type]) })) : [],
-    }),
-    [visible.zones, listed],
-  )
+      features: situees.map((m) => ({
+        type: 'Feature',
+        properties: { couleur: STATUS_COLORS[m.status], opacite: !chosen ? 0.38 : m === chosen ? 0.45 : 0.1, trait: m === chosen ? 2.5 : 1.6 },
+        geometry: surface(m, (ACTIVE.includes(m.status) && ZONE_RADIUS[m.type]) || ZONE_DEFAUT),
+      })),
+    }
+  }, [visible.zones, listed, chosen])
 
   function visit(p, move = false) {
     select(p)
@@ -428,14 +454,10 @@ export default function Globe() {
         zoom: p.kind === 'country' ? 4 : ['province', 'region'].includes(p.kind) ? 6 : 10,
       })
   }
-  function reset(morocco) {
+  function reset() {
     select(null)
     show('')
-    camera({
-      center: morocco ? [-8.5, 29] : [0, 18],
-      zoom: morocco ? (innerWidth < 650 ? 3.65 : 4.4) : Math.max(0, Math.log2((document.querySelector('.earth')?.clientWidth || innerWidth) / 512)),
-      bearing: 0,
-    })
+    camera({ maroc: true })
     set((s) => ({ ...s, terrain: false }))
   }
   function flip(k) {
@@ -444,19 +466,34 @@ export default function Globe() {
     if (['lines', 'admin'].includes(k) && !layers[k] && view[2] < 6) camera({ center: [-7.99, 31.63], zoom: 8 })
     if (k === 'quakes' && !layers.quakes) show('events')
   }
-  function focusMission(m) {
+  // Choix d'une mission, depuis le panneau ou la carte : la carte se centre sur l'unité responsable.
+  function selectMission(m) {
     setFocus(m.id)
+    setFaOpen(null)
+    setVisible((v) => ({ ...v, missions: true }))
+    queueMicrotask(() => listRef.current?.querySelector(`[data-id="${m.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
+    const responsable = unites.find((u) => u.id === m.unit_id)
+    if (!responsable) return locateMission(m)
+    const { top, right, bottom, left } = marges()
+    // Zoom assez large pour garder aussi le lieu de la mission à l'écran.
+    const { width, height } = document.querySelector('.earth').getBoundingClientRect()
+    const metres = m.pos ? distanceKm([responsable, m.pos]) * 1000 : 0
+    const portee = Math.min(width - left - right, height - top - bottom) * 0.4
+    const zoom = metres ? Math.log2((78271 * Math.cos((responsable.lat * Math.PI) / 180) * portee) / metres) : 13
+    // Le repère est placé sous le milieu de la zone libre, pour laisser la place à la popup.
+    camera({ center: [responsable.lng, responsable.lat], zoom: Math.min(14, Math.max(ZOOM_MIN, zoom)), offset: [(left - right) / 2, (top - bottom) / 2 + 80] })
+  }
+  function locateMission(m) {
     const [premier] = visible.elements ? m.elements : []
     if (premier) {
       // Mission avec éléments 3D : vue rapprochée, inclinée pour les voir de face.
       setShow3d(true)
       camera({ center: [premier.longitude, premier.latitude], zoom: ZOOM_PRES, pitch: INCLINAISON })
-    } else if (m.pos) camera({ center: [m.pos.lng, m.pos.lat], zoom: Math.max(view[2], 9) })
-    queueMicrotask(() => listRef.current?.querySelector(`[data-id="${m.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
+    } else if (m.pos) camera({ center: [m.pos.lng, m.pos.lat], zoom: Math.max(view[2], m.pos.approximate ? 9 : 14) })
   }
   function fitMissions() {
     const pts = listed.filter((m) => m.pos).map((m) => m.pos)
-    if (!pts.length) return reset(true)
+    if (!pts.length) return reset()
     const lats = pts.map((p) => p.lat),
       lngs = pts.map((p) => p.lng)
     const span = Math.max(Math.max(...lats) - Math.min(...lats), Math.max(...lngs) - Math.min(...lngs), 0.5)
@@ -483,16 +520,18 @@ export default function Globe() {
   }
   // Site FA : le repère est placé sous le centre pour dégager la popup de la barre d'outils.
   const openFa = ({ lat, lng, fa }, zoom) => {
+    setFocus(null)
     setFaOpen(fa)
     camera({ center: [lng, lat], zoom, offset: [0, 130] })
   }
   const onMarker = (k) => {
-    if (k.kind === 'mission') focusMission(k.mission)
+    if (k.kind === 'mission') selectMission(k.mission)
+    else if (k.kind === 'unite') selectMission(k.unite.missions.find((m) => m.id === focus) || k.unite.missions[0])
     else if (k.kind === 'custom') setMarks((m) => m.filter((x) => x.id !== k.id))
     else if (k.fa) openFa(k, view[2])
     else camera({ center: [k.lng, k.lat], zoom: Math.max(view[2], 10) })
   }
-  const zoomBy = (d) => camera({ zoom: Math.min(ZOOM_MAX, Math.max(0, view[2] + d)), duration: 420 })
+  const zoomBy = (d) => camera({ zoom: Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, view[2] + d)), duration: 420 })
   const toggleType = (t) => setTypes((list) => (list.includes(t) ? list.filter((x) => x !== t) : [...list, t]))
   const km = distanceKm(measure)
 
@@ -500,11 +539,17 @@ export default function Globe() {
     <div className={'earth gm' + (full ? ' eg-full' : '') + (tool ? ' gm-picking' : '')}>
       <WorldMap
         {...{ places, base, layers, fly, visit, pin, markers, zones, measure, onPick, onMarker }}
+        marges={marges}
         tilt={show3d}
         popup={
-          faSelected && { ...faSelected, content: <FaCard poi={faSelected} onEdit={isAdmin ? setFaEditing : undefined} onChanged={reloadFa} /> }
+          unite
+            ? { id: 'u' + unite.id, lat: unite.lat, lng: unite.lng, content: <UniteCard unite={unite} mission={chosen} onSelect={selectMission} onLocate={chosen.pos && (() => locateMission(chosen))} /> }
+            : faSelected && { ...faSelected, content: <FaCard poi={faSelected} onEdit={isAdmin ? setFaEditing : undefined} onChanged={reloadFa} /> }
         }
-        onPopupClose={() => setFaOpen(null)}
+        onPopupClose={() => {
+          setFaOpen(null)
+          setFocus(null)
+        }}
         elements={modeles3d}
         onBaseError={() => background('satellite')}
         onView={observe}
@@ -540,11 +585,12 @@ export default function Globe() {
             <dd>{stats.staff}</dd>
           </div>
         </dl>
-        <ul className="gm-list" ref={listRef}>
+        <ul className="gm-list" ref={listRef} aria-label="Missions">
+          {teamsError && <li className="gm-empty">Position des unités indisponible : {teamsError}</li>}
           {listed.length === 0 && <li className="gm-empty">{missionsError || 'Aucune mission ne correspond.'}</li>}
           {listed.map((m) => (
             <li key={m.id} data-id={m.id}>
-              <button type="button" className={'gm-card' + (focus === m.id ? ' is-active' : '')} onClick={() => focusMission(m)}>
+              <button type="button" className={'gm-card' + (focus === m.id ? ' is-active' : '')} aria-pressed={focus === m.id} onClick={() => selectMission(m)}>
                 <b>
                   {m.reference} • {shortTitle(m.title)}
                 </b>
@@ -553,10 +599,7 @@ export default function Globe() {
                   {m.location}
                 </span>
                 <span className="gm-row">
-                  <em className={'gm-badge gm-' + m.status}>
-                    <CircleDot size={11} aria-hidden="true" />
-                    {statusLabel(m.status)}
-                  </em>
+                  <StatusBadge status={m.status} />
                   <small>{m.staff} agents</small>
                 </span>
               </button>
@@ -572,7 +615,7 @@ export default function Globe() {
           <legend className="sr-only">Affichage sur la carte</legend>
           {[
             ['missions', 'Missions'],
-            ['zones', 'Zones de surveillance'],
+            ['zones', 'Zones des missions'],
             ['poi', "Points d'intérêt (POI)"],
             ['fa', 'Sites des Forces Auxiliaires'],
             ['elements', 'Éléments 3D'],
@@ -588,11 +631,8 @@ export default function Globe() {
       <div className="gm-head" ref={menuBox}>
         <div className="gm-top">
           <Finder places={places} visit={visit} lang={lang} />
-          <button type="button" className="gm-home" title="Retour au Maroc" onClick={() => reset(true)}>
+          <button type="button" className="gm-home" title="Retour au Maroc" onClick={reset}>
             <MapPinned size={16} /> Maroc
-          </button>
-          <button type="button" className="gm-ico" title="Vue monde" aria-label="Vue monde" onClick={() => reset(false)}>
-            <Globe2 size={17} />
           </button>
           <button type="button" className="gm-ico" title="Calques" aria-label="Calques" aria-pressed={panel === 'layers'} onClick={() => show(panel === 'layers' ? '' : 'layers')}>
             <Layers size={17} />
@@ -749,20 +789,6 @@ export default function Globe() {
                   <input type="checkbox" checked={layers[k]} onChange={() => flip(k)} />
                 </label>
               ))}
-              <div className="eg-jumps">
-                {JUMPS.map(([name, lng, lat]) => (
-                  <button
-                    key={name}
-                    type="button"
-                    onClick={() => {
-                      camera({ center: [lng, lat], zoom: 2.35, bearing: 0 })
-                      show('')
-                    }}
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
             </>
           )}
           {panel === 'fa' && (

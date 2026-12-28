@@ -27,6 +27,7 @@ export const EMPTY_MISSION = {
   chief: '',
   staff: '',
   elements: [],
+  zone: [],
   vehicles: {},
   equipment: [],
   equipment_other: '',
@@ -37,7 +38,7 @@ export const EMPTY_MISSION = {
 
 export const STEP_FIELDS = [
   ['title', 'type', 'objective', 'priority', 'authority', 'order_ref', 'fondement_emploi', 'authorization_ref', 'delegate', 'confidentialite'],
-  ['region', 'province', 'commune', 'place', 'site_id', 'latitude', 'longitude', 'unit_id', 'chief', 'staff', 'elements'],
+  ['region', 'province', 'commune', 'place', 'site_id', 'latitude', 'longitude', 'unit_id', 'chief', 'staff', 'elements', 'zone'],
   ['start_at', 'end_at'],
   ['vehicles', 'equipment', 'equipment_other'],
   ['order_file', 'attachments', 'notes'],
@@ -55,6 +56,19 @@ export const MAX_FILE_MB = 10
 export const MAX_ATTACHMENTS = 10
 const FILE_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
 const MAX_DAYS = 366
+
+// Zone tracée : vrai si deux côtés non voisins se coupent.
+export function zoneCroisee(points) {
+  const cote = ([ax, ay], [bx, by], [cx, cy]) => Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax))
+  const n = points.length
+  for (let i = 0; i < n; i++)
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue
+      const [a, b, c, d] = [points[i], points[i + 1], points[j], points[(j + 1) % n]]
+      if (cote(a, b, c) !== cote(a, b, d) && cote(c, d, a) !== cote(c, d, b)) return true
+    }
+  return false
+}
 
 const blank = (v) => !String(v ?? '').trim()
 
@@ -83,6 +97,8 @@ export function validateStep(step, d, now = new Date(), original = null, siteReq
     if (siteRequired && !concealed(original, d, 'type')) need('site_id')
     if (blank(d.latitude) !== blank(d.longitude)) e.latitude = 'both_coordinates'
     else if (!blank(d.latitude) && !(Math.abs(Number(d.latitude)) <= 90 && Math.abs(Number(d.longitude)) <= 180)) e.latitude = 'bad_coordinates'
+    if (d.zone.length && d.zone.length < 3) e.zone = 'zone_incomplete'
+    else if (zoneCroisee(d.zone)) e.zone = 'zone_crossed'
     const n = Number(d.staff)
     if (!e.staff && (!Number.isInteger(n) || n < 1 || n > 2000)) e.staff = 'staff_range'
     if (!e.staff && n < (original?.personnel?.length || 0)) e.staff = 'staff_below_assigned'

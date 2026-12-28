@@ -34,6 +34,10 @@ class TeamTests(APITestBase):
         self.assertEqual(res.status_code, 200)
         self.assertTrue(any(m['username'] == 'agent1' for m in res.data.get('members', [])))
 
+    def test_filtres(self):
+        self.assertEqual(self.client.get("/api/teams/?status=zz").json()["count"], 0)
+        self.assertEqual(self.client.get("/api/teams/?type=%00").status_code, 400)
+
     def test_team_outside_morocco_rejected(self):
         res = self.client.post('/api/teams/', {
             'name': 'Hors périmètre', 'type': 'unite_intervention',

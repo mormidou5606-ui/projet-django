@@ -43,6 +43,9 @@ def populate(password):
     User.objects.create_superuser("jury", password=password)
     RescueTeam.objects.create(name="Équipe de simulation", capacity=10)
     call_command("seed_poi_demo")
+    call_command("importer_territoire")
+    call_command("importer_referentiels")
+    call_command("seed_missions_demo", "jury")
 
 
 def main():
@@ -67,6 +70,7 @@ def main():
         DJANGO_DEBUG="True",
         DJANGO_SECRET_KEY=secrets.token_urlsafe(60),
         DATA_ORIGIN="demo",
+        DOCUMENTS_ROOT=str(folder / "documents"),
         DJANGO_ALLOWED_HOSTS="127.0.0.1,localhost",
         DB_HOST="127.0.0.1",
         DB_PORT=port,

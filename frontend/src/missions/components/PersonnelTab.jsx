@@ -208,7 +208,7 @@ function AssignPersonnelModal({ mission, functions, remaining, w, error, busy, o
                 <label>
                   <input type="checkbox" disabled={off || (!picked[a.id] && chosen.length >= remaining)} checked={!!picked[a.id]} onChange={() => toggle(a)} />
                   <span>
-                    <b>{a.grade} {a.first_name} {a.last_name}</b>
+                    <b><bdi>{a.grade}</bdi> {a.first_name} {a.last_name}</b>
                     <small>{a.matricule} · {a.unit}</small>
                   </span>
                 </label>

@@ -12,6 +12,7 @@ from django.utils import timezone
 from config.geo import locate
 from config.modeles import choix_ck, renseigne
 from missions.models import Commune, Region
+from missions.models.referentiels import ModelePersonnel, ModeleVehicule
 
 
 class CategoriePoi(models.TextChoices):
@@ -210,11 +211,12 @@ class PointInteret(models.Model):
             raise ValidationError({"date_verification": "La date ne peut pas être future."})
 
 
-class ModeleElement(models.TextChoices):
-    """Modèles 3D de la palette de la carte (frontend : world/elements/modeles.js)."""
-
-    AGENT = "agent", "Agent FA"
-    FOURGON = "fourgon", "Fourgon FA"
+# Modèles génériques de la palette : ni grade ni type de véhicule.
+GENERIQUES = {"agent": ("personnel", "Agent FA"), "fourgon": ("vehicule", "Fourgon FA")}
+ModeleElement = models.TextChoices(
+    "ModeleElement",
+    {m.name: (m.value, m.label) for m in (*ModelePersonnel, *ModeleVehicule)},
+)
 
 
 class ElementCarte(models.Model):
@@ -224,6 +226,10 @@ class ElementCarte(models.Model):
         "missions.Mission", on_delete=models.CASCADE, related_name="elements"
     )
     modele = models.CharField("modèle", max_length=20, choices=ModeleElement)
+    grade = models.ForeignKey("missions.Grade", models.PROTECT, null=True, blank=True, related_name="+")
+    type_vehicule = models.ForeignKey(
+        "missions.TypeVehicule", models.PROTECT, null=True, blank=True, related_name="+"
+    )
     position = models.PointField(srid=4326)
     orientation = models.PositiveSmallIntegerField(default=0, help_text="Degrés, sens horaire ; 0 : de face pour l'observateur.")
 
@@ -233,11 +239,21 @@ class ElementCarte(models.Model):
         verbose_name_plural = "éléments de la carte"
         constraints = [
             choix_ck("element_modele_ck", "modele", ModeleElement),
+            models.CheckConstraint(
+                condition=Q(grade__isnull=True) | Q(type_vehicule__isnull=True),
+                name="element_grade_ou_vehicule_ck",
+            ),
             models.CheckConstraint(condition=Q(orientation__lt=360), name="element_orientation_ck"),
         ]
 
     def __str__(self):
-        return f"{self.get_modele_display()} n° {self.pk}"
+        return f"{self.nom} n° {self.pk}"
+
+    @property
+    def nom(self):
+        if self.grade_id or self.type_vehicule_id:
+            return (self.grade or self.type_vehicule).libelle
+        return GENERIQUES[self.modele][1] if self.modele in GENERIQUES else self.get_modele_display()
 
     @property
     def latitude(self):

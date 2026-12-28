@@ -171,12 +171,8 @@
   padding: 2px 8px;
   border-radius: 999px;
   font: normal 600 11.5px/1.4 var(--sans);
-  color: #1f7a4d;
-  background: #e8f5ee;
-}
-.gm-badge.gm-suspendue {
-  color: #9a6a00;
-  background: #fff6db;
+  color: color-mix(in srgb, var(--statut) 72%, #000);
+  background: color-mix(in srgb, var(--statut) 14%, #fff);
 }
 .earth.gm .gm-open {
   justify-content: flex-start;
@@ -494,10 +490,6 @@
 .earth.gm .gm-panel input[type='checkbox'] {
   accent-color: var(--gm-green);
 }
-.earth.gm .eg-jumps button {
-  background: #f6f8f7;
-  border: 1px solid var(--gm-line);
-}
 
 /* Repères HTML */
 .earth.gm .gm-mk {
@@ -567,7 +559,39 @@
 .gm-mk.is-active {
   z-index: 2;
 }
-/* Libellés des POI : seulement au survol. */
+/* Mission et unité responsable : couleur du statut, anneau sur la sélection. */
+.gm-mk-mission .gm-mk-pin,
+.gm-mk-unite .gm-mk-pin,
+.gm-mk-mission.is-active .gm-mk-pin,
+.gm-mk-unite.is-active .gm-mk-pin {
+  background: var(--fa);
+}
+.gm-mk-unite .gm-mk-pin {
+  border-radius: 8px;
+  transform: none;
+}
+.gm-mk-unite .gm-mk-pin svg {
+  transform: none;
+}
+.gm-mk-unite.is-active .gm-mk-pin {
+  scale: 1.25;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--fa) 55%, transparent),
+    0 0 0 6px #fff,
+    0 3px 12px rgba(0, 0, 0, 0.5);
+}
+.gm-mk-unite.is-active .gm-mk-label {
+  margin-left: 10px;
+}
+.gm-mk.is-dim {
+  opacity: 0.38;
+}
+.gm-mk.is-dim:hover,
+.gm-mk.is-dim:focus-visible {
+  opacity: 1;
+}
+/* Libellés des POI et des unités : au survol, ou sur l'unité choisie. */
+.gm-mk-unite:not(.is-active) .gm-mk-label,
 .gm-mk-poi .gm-mk-label {
   display: none;
 }
@@ -881,6 +905,34 @@
   height: 26px;
   padding: 0;
   font-size: 17px;
+}
+
+/* Popup de l'unité responsable */
+.gm-unite {
+  min-width: 190px;
+}
+.gm-unite p {
+  margin: 0 0 8px;
+}
+.gm-unite ul {
+  display: grid;
+  gap: 4px;
+  max-height: 120px;
+  margin: 10px 0 0;
+  padding: 8px 0 0;
+  overflow: auto;
+  list-style: none;
+  border-top: 1px solid var(--gm-line);
+}
+.earth.gm .gm-unite li button {
+  justify-content: space-between;
+  width: 100%;
+  padding: 4px 6px;
+  font-size: 12px;
+  box-shadow: none;
+}
+.gm-unite .fa-card-actions {
+  margin-top: 10px;
 }
 
 /* De près, les éléments 3D montrent la mission : l'épingle s'efface, le libellé passe au-dessus d'eux. */

@@ -1,13 +1,15 @@
 """Format d'échange du frontend (MLD § 11) : noms anglais côté API, français en base."""
 
-from django.contrib.gis.geos import Point
+from math import isfinite
+
+from django.contrib.gis.geos import Point, Polygon
 from django.db import models
 from django.utils import timezone
 from rest_framework import serializers
 
-from config.geo import LocatedSerializer
+from config.geo import LocatedSerializer, locate
 from config.modeles import cle_nom
-from maps.models import ElementCarte
+from maps.models import ElementCarte, ModeleElement
 from teams.models import RescueTeam
 
 from .models import (
@@ -18,6 +20,7 @@ from .models import (
     ConsultationMinistre,
     Document,
     Fonction,
+    Grade,
     Incident,
     Mission,
     SiteProtege,
@@ -84,17 +87,68 @@ class ElementSerializer(LocatedSerializer):
 
     orientation = serializers.IntegerField(min_value=0, max_value=359, default=0)
 
+    # Le modèle d'un grade ou d'un véhicule vient de l'administration, pas de la saisie.
+    modele = serializers.ChoiceField(choices=ModeleElement.choices, required=False)
+    grade = serializers.SlugRelatedField(
+        slug_field="code", queryset=Grade.objects.all(), required=False, allow_null=True
+    )
+    vehicule = serializers.SlugRelatedField(
+        source="type_vehicule", slug_field="code", queryset=TypeVehicule.objects.all(),
+        required=False, allow_null=True,
+    )  # fmt: skip
+    nom = serializers.CharField(read_only=True)
+
     class Meta:
         model = ElementCarte
-        fields = ["modele", "latitude", "longitude", "orientation"]
+        fields = ["modele", "grade", "vehicule", "nom", "latitude", "longitude", "orientation"]
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
+        grade, vehicule = attrs.get("grade"), attrs.get("type_vehicule")
+        if grade and vehicule:
+            raise serializers.ValidationError("Un élément est un grade ou un véhicule, pas les deux.")
+        if grade or vehicule:
+            attrs["modele"] = (grade or vehicule).modele_3d
+            if not attrs["modele"]:
+                raise serializers.ValidationError(
+                    f"Aucun modèle 3D pour « {(grade or vehicule).libelle} »."
+                )
         # Une modification partielle de la mission n'autorise pas un élément incomplet.
         if "modele" not in attrs or attrs.get("latitude") is None:
             raise serializers.ValidationError("Modèle et position obligatoires pour chaque élément 3D.")
         latitude, longitude = attrs.pop("latitude"), attrs.pop("longitude")
         return {"orientation": 0, **attrs, "position": Point(longitude, latitude, srid=4326)}
+
+
+class ZoneField(serializers.Field):
+    """Zone tracée à la main : liste de points [longitude, latitude], sans répéter le premier."""
+
+    default_error_messages = {
+        "format": "Format attendu : une liste de points [longitude, latitude].",
+        "nombre": "La zone doit avoir de 3 à 100 points.",
+        "maroc": "Zone hors des 12 régions du référentiel marocain.",
+        "croisement": "Les côtés de la zone se croisent.",
+    }
+
+    def to_internal_value(self, data):
+        if not isinstance(data, list):
+            self.fail("format")
+        if not 3 <= len(data) <= 100:
+            self.fail("nombre")
+        for point in data:
+            if not isinstance(point, list) or len(point) != 2:
+                self.fail("format")
+            if any(type(n) not in (int, float) or not isfinite(n) for n in point):
+                self.fail("format")
+            if locate(point[1], point[0]) == "?":
+                self.fail("maroc")
+        zone = Polygon([*data, data[0]], srid=4326)
+        if not zone.valid or not zone.area:
+            self.fail("croisement")
+        return zone
+
+    def to_representation(self, zone):
+        return [list(point) for point in zone.exterior_ring.coords[:-1]]
 
 
 class MissionListeSerializer(serializers.ModelSerializer):
@@ -118,6 +172,7 @@ class MissionListeSerializer(serializers.ModelSerializer):
     staff = serializers.IntegerField(source="effectif_prevu")
     report_status = serializers.CharField(source="compte_rendu.statut", default=None)
     elements = ElementSerializer(many=True)
+    zone = ZoneField()
 
     class Meta:
         model = Mission
@@ -125,7 +180,7 @@ class MissionListeSerializer(serializers.ModelSerializer):
             "id", "reference", "title", "type", "priority", "status", "region", "region_name",
             "province", "province_name", "commune", "place", "latitude", "longitude",
             "start_at", "end_at", "unit_id", "unit", "chief", "staff", "confidentialite",
-            "report_status", "elements", "version",
+            "report_status", "elements", "zone", "version",
         ]  # fmt: skip
 
 
@@ -209,6 +264,7 @@ class MissionSerializer(LocatedSerializer):
     )
     notes = serializers.CharField(max_length=1000, required=False, allow_blank=True)
     elements = ElementSerializer(many=True, required=False, max_length=50)
+    zone = ZoneField(required=False, allow_null=True)
     status = serializers.CharField(source="statut", read_only=True)
     started_at = serializers.DateTimeField(source="debut_effectif", read_only=True)
 
@@ -220,7 +276,7 @@ class MissionSerializer(LocatedSerializer):
             "region", "region_name", "province", "province_name", "commune", "place",
             "latitude", "longitude", "start_at", "end_at", "started_at", "unit_id", "unit",
             "chief", "staff", "vehicles", "equipment", "equipment_other", "notes", "elements",
-            "status", "version",
+            "zone", "status", "version",
         ]  # fmt: skip
         read_only_fields = ["reference", "version"]
 
@@ -516,6 +572,8 @@ GROUPES = {
     "en_cours": models.Q(statut__in=[S.EN_COURS, S.SUSPENDUE]),
     "terminee": models.Q(statut=S.TERMINEE),
 }
+# Filtre de la carte du monde, absent des statistiques : ni close ni annulée.
+FILTRES_GROUPE = {**GROUPES, "ouverte": ~models.Q(statut__in=[S.TERMINEE, S.ANNULEE])}
 
 
 class FiltreMissionSerializer(serializers.Serializer):
@@ -523,7 +581,7 @@ class FiltreMissionSerializer(serializers.Serializer):
 
     type = serializers.CharField(required=False)
     status = serializers.ChoiceField(choices=S.choices, required=False)
-    group = serializers.ChoiceField(choices=list(GROUPES), required=False)
+    group = serializers.ChoiceField(choices=list(FILTRES_GROUPE), required=False)
     unit = serializers.IntegerField(required=False)
     to = serializers.DateField(required=False)
     archives = serializers.BooleanField(required=False, default=False)

@@ -172,7 +172,7 @@ export default function MissionDetailPage() {
               !internal && [w('Observations', 'ملاحظات', 'Notes'), m.notes],
             ].filter(Boolean)}
           />
-          {position && <PositionMap elements={m.elements} position={position} label={m.place} />}
+          {(position || m.zone.length > 0) && <PositionMap elements={m.elements} zone={m.zone} position={position} label={m.place} />}
           </>
         )}
 

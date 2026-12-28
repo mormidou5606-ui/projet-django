@@ -3,6 +3,7 @@
 import logging
 
 from django.conf import settings
+from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import SimpleTestCase, override_settings
@@ -117,6 +118,29 @@ class JournalTests(SecuriteTestCase):
         self.client.post("/admin/login/", {"username": "compte.fictif", "password": SECRET})
         self.assertEqual(AuditEntry.objects.get().action, "connexion")
 
+    def test_deconnexion_django_admin(self):
+        admin = User.objects.create_superuser("admin.fictif", password=SECRET)
+        self.client.post("/admin/login/", {"username": admin.username, "password": SECRET})
+        self.client.post("/admin/logout/")
+        self.assertEqual(
+            list(
+                AuditEntry.objects.filter(actor_id=admin.pk, objet_type="session")
+                .order_by("pk")
+                .values_list("action", flat=True)
+            ),
+            ["connexion", "deconnexion"],
+        )
+
+    def test_nom_illisible_et_adresse_invalide(self):
+        r = self.client.post(JETON, {"username": ["a"], "password": SECRET}, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self.connecter(REMOTE_ADDR="inconnue").status_code, 200)
+        self.assertIsNone(AuditEntry.objects.latest("pk").adresse_ip)
+
+    def test_echec_hors_requete(self):
+        self.assertIsNone(authenticate(username="compte.fictif", password="faux"))
+        self.assertFalse(AuditEntry.objects.exists())
+
     def test_aucun_secret_dans_les_logs(self):
         with self.assertLogs(level=logging.DEBUG) as sortie:
             jetons = self.connecter().data
@@ -166,6 +190,26 @@ class CompteTests(SecuriteTestCase):
 
     def test_caractere_nul_refuse(self):
         self.assertEqual(self.client.get("/api/teams/", {"type": "\x00"}).status_code, 400)
+
+
+class HabilitationAdminTests(SecuriteTestCase):
+    def test_auteur_de_l_habilitation(self):
+        """`accorde_par` vient de la session, jamais du formulaire."""
+        admin = User.objects.create_superuser("admin.fictif")
+        self.client.force_login(admin)
+        structure = RescueTeam.objects.create(name="Unité fictive", latitude=30.4, longitude=-9.5)
+        r = self.client.post(
+            "/admin/missions/habilitation/add/",
+            {
+                "user": self.user.pk,
+                "structure": structure.pk,
+                "role": "lecteur",
+                "date_debut": "2026-01-01",
+                "accorde_par": self.user.pk,
+            },
+        )
+        self.assertEqual(r.status_code, 302, r.content[:3000])
+        self.assertEqual(Habilitation.objects.get(user=self.user).accorde_par, admin)
 
 
 class ReglagesTests(SimpleTestCase):

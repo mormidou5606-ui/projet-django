@@ -33,6 +33,7 @@ SUIVIS = {
     "commune": "commune",
     "lieu": "lieu",
     "position": "position",
+    "zone": "zone",
     "debut_prevu": "début",
     "fin_prevue": "fin",
     "structure": "unité",
@@ -121,11 +122,15 @@ def _elements(mission, elements):
     """Remplace les éléments 3D de la carte. Renvoie les libellés modifiés."""
     if elements is None:
         return []
-    avant = [(e.modele, e.position.coords, e.orientation) for e in mission.elements.all()]
-    if avant == [(e["modele"], e["position"].coords, e["orientation"]) for e in elements]:
+
+    def cle(e):
+        return (e.modele, e.grade_id, e.type_vehicule_id, e.position.coords, e.orientation)
+
+    elements = [ElementCarte(mission=mission, **e) for e in elements]
+    if [cle(e) for e in mission.elements.all()] == [cle(e) for e in elements]:
         return []
     mission.elements.all().delete()
-    ElementCarte.objects.bulk_create(ElementCarte(mission=mission, **e) for e in elements)
+    ElementCarte.objects.bulk_create(elements)
     return ["éléments 3D"]
 
 
