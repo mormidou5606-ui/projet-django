@@ -146,6 +146,7 @@ await step('formulaire : dates, ordre de mission et enregistrement', async () =>
   await text(chef, 'OM-E2E/1')
   url = chef.url().replace(/\?.*/, '')
   await items.first().waitFor()
+  await chef.locator('.missions-groupes').getByText('GM-01', { exact: true }).waitFor()
   await chef.goto(url + '/modifier')
   await next(chef)
   await chef.getByRole('list', { name: 'Zone tracée' }).getByText('3 points').waitFor()

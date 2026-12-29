@@ -14,6 +14,8 @@ from apps.territoire.models import Commune, Region
 from common.geo import locate
 from common.modeles import choix_ck, renseigne
 
+from .groupes import identifiant
+
 
 class CategoriePoi(models.TextChoices):
     """Catégories de la couche FA du frontend (faPoi.js)."""
@@ -220,11 +222,35 @@ ModeleElement = models.TextChoices(
 )
 
 
+class GroupeMission(models.Model):
+    """Groupe de mission (GM). Son numéro est sa clé : unique et jamais réattribué."""
+
+    mission = models.ForeignKey(
+        "missions.Mission", on_delete=models.CASCADE, related_name="groupes"
+    )
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "groupe de mission (GM)"
+        verbose_name_plural = "groupes de mission (GM)"
+
+    def __str__(self):
+        return identifiant(self.pk)
+
+
 class ElementCarte(models.Model):
     """Élément 3D posé à la main sur la carte d'une mission. Il ne suit aucune position réelle."""
 
     mission = models.ForeignKey(
         "missions.Mission", on_delete=models.CASCADE, related_name="elements"
+    )
+    groupe = models.ForeignKey(
+        GroupeMission,
+        models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="elements",
+        verbose_name="groupe de mission (GM)",
     )
     modele = models.CharField("modèle", max_length=20, choices=ModeleElement)
     grade = models.ForeignKey("referentiels.Grade", models.PROTECT, null=True, blank=True, related_name="+")

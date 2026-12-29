@@ -32,6 +32,10 @@ Les types proposés reprennent les missions citées par le dahir n° 1-17-71 : m
 
 Priorité, fondement d'emploi, confidentialité, lieu, chef pressenti, effectif prévu et besoins logistiques ne sont plus saisis. Les valeurs déjà enregistrées sont conservées et l'API les accepte toujours. Sans elles, une mission est créée avec une priorité et une confidentialité normales, le commandement provincial comme fondement, la commune comme lieu, et sans plafond d'effectif. Le chef, le personnel, les véhicules et le matériel s'affectent sur la fiche de la mission.
 
+### Groupe de mission (GM)
+
+Les éléments posés sur la carte d'une mission sont réunis automatiquement en groupes, à l'enregistrement : deux éléments à 12 m au plus l'un de l'autre sont dans le même groupe, et un élément isolé rejoint le groupe le plus proche. Si tous sont isolés, ils forment un seul groupe. Chaque groupe reçoit un identifiant unique, commun à toutes les missions (GM-01, GM-02…), jamais réattribué ; il le garde tant qu'une partie de ses éléments n'est pas déplacée ou retirée. La fiche de la mission affiche un pictogramme identique pour tous, générique et non officiel, avec le nombre d'agents et de véhicules.
+
 ### Palette de la carte d'une mission
 
 La palette du formulaire a trois catégories, avec une recherche :

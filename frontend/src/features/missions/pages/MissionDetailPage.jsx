@@ -12,6 +12,7 @@ import LogistiqueTab from '../components/LogistiqueTab.jsx'
 import WorkflowBar from '../components/WorkflowBar.jsx'
 import ReportTab from '../components/ReportTab.jsx'
 import HistoryTab from '../components/HistoryTab.jsx'
+import GroupesMission from '../components/GroupesMission.jsx'
 import { CONFIDENTIALITY, STATUS_COLORS, documentPath, getMission, isEditable, missionMarker, missionPosition, statusLabel } from '../services/missionsService.js'
 import { fetchBlob } from '#shared/api/download.js'
 import PositionMap from '#features/cartographie/components/PositionMap.jsx'
@@ -172,6 +173,7 @@ export default function MissionDetailPage() {
               !internal && [w('Observations', 'ملاحظات', 'Notes'), m.notes],
             ].filter(Boolean)}
           />
+          <GroupesMission groups={m.groups} />
           {(position || m.zone.length > 0) && <PositionMap elements={m.elements} zone={m.zone} position={missionMarker(m)} label={m.place} />}
           </>
         )}

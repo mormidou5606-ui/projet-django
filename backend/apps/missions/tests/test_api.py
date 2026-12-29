@@ -247,6 +247,39 @@ class CreationTests(ApiMissionTestCase):
         self.appel("patch", chemin, {"elements": [agent] * 51}, 400)
         self.assertEqual(self.appel("patch", chemin, {"elements": []}, 200)["elements"], [])
 
+    def test_groupes_de_mission(self):
+        def agent(metres, modele="agent"):
+            return {"modele": modele, "latitude": 32 + metres / 111195, "longitude": -6.0}
+
+        def ids(reponse):
+            return [g["id"] for g in reponse["groups"]]
+
+        # Deux groupes éloignés ; l'agent isolé à 60 m rejoint le plus proche.
+        nord = [agent(200), agent(207)]
+        r = self.creer(elements=[agent(0, "fourgon"), agent(5), agent(60), *nord])
+        self.assertEqual([(g["personnel"], g["vehicles"]) for g in r["groups"]], [(2, 1), (2, 0)])
+        a, b = ids(r)
+        self.assertRegex(a, r"^GM-\d{2,}$")
+        self.assertNotIn("GM-", str(r["elements"]))
+
+        # Un groupe modifié garde son numéro ; un groupe retiré ne rend pas le sien.
+        chemin = f"{r['id']}/"
+        r = self.appel("patch", chemin, {"elements": [*nord, agent(214)]}, 200)
+        self.assertEqual(r["groups"], [{"id": b, "personnel": 3, "vehicles": 0}])
+        r = self.appel("patch", chemin, {"elements": [*nord, agent(0), agent(5)]}, 200)
+        self.assertEqual(ids(r)[0], b)
+        self.assertNotIn(a, ids(r))
+
+        # Sans éléments : aucun groupe. Tous isolés : un seul. Numéros uniques entre missions.
+        autre = self.creer(elements=[agent(0), agent(100), agent(200)])
+        self.assertEqual([g["personnel"] for g in autre["groups"]], [3])
+        self.assertFalse(set(ids(autre)) & set(ids(r)))
+        self.assertEqual(self.appel("patch", chemin, {"elements": []}, 200)["groups"], [])
+
+        # Hors périmètre, la fiche et ses groupes restent introuvables.
+        self.client.force_authenticate(self.comptes["aucun"])
+        self.assertEqual(self.client.get(f"{URL}{chemin}").status_code, 404)
+
     def test_elements_grades_et_vehicules(self):
         place = {"latitude": 32.0, "longitude": -6.0, "orientation": 45}
         inspecteur = {"grade": "inspecteur_1", **place}

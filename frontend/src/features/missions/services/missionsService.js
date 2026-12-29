@@ -70,6 +70,7 @@ export function missionFromApi(m) {
     cancellation: decision(m.cancellation),
     // Absents si l'utilisateur n'a pas accès au volet interne.
     elements: m.elements || [],
+    groups: m.groups || [],
     zone: m.zone || [],
     personnel: m.personnel || [],
     assigned_vehicles: m.assigned_vehicles || [],

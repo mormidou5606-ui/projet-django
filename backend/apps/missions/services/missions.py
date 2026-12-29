@@ -7,7 +7,8 @@ from django.db.models import Max
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from apps.cartographie.models import ElementCarte
+from apps.cartographie import groupes
+from apps.cartographie.models import ElementCarte, GroupeMission
 from apps.missions.models import BesoinMateriel, BesoinVehicule, ConsultationMinistre, Mission
 from apps.missions.models.execution import TypeEvenement
 from apps.missions.models.mission import Fondement, StatutMission
@@ -69,7 +70,7 @@ def _besoins(mission, vehicules, materiels):
 
 
 def _elements(mission, elements):
-    """Remplace les éléments 3D de la carte. Renvoie les libellés modifiés."""
+    """Remplace les éléments 3D de la carte et met à jour leurs groupes (GM). Renvoie les libellés modifiés."""
     if elements is None:
         return []
 
@@ -77,10 +78,13 @@ def _elements(mission, elements):
         return (e.modele, e.grade_id, e.type_vehicule_id, e.position.coords, e.orientation)
 
     elements = [ElementCarte(mission=mission, **e) for e in elements]
-    if [cle(e) for e in mission.elements.all()] == [cle(e) for e in elements]:
+    anciens = list(mission.elements.all())
+    if [cle(e) for e in anciens] == [cle(e) for e in elements]:
         return []
+    groupes.attribuer(mission, anciens, elements, cle, GroupeMission)
     mission.elements.all().delete()
     ElementCarte.objects.bulk_create(elements)
+    mission.groupes.filter(elements__isnull=True).delete()
     return ["éléments 3D"]
 
 

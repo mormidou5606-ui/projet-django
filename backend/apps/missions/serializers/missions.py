@@ -2,10 +2,11 @@
 
 from rest_framework import serializers
 
+from apps.cartographie.groupes import resumer
 from apps.cartographie.serializers import ElementSerializer
 from apps.documents.models import NatureDocument
 from apps.documents.serializers import DocumentSerializer
-from apps.referentiels.models import TypeMission
+from apps.referentiels.models import ModeleVehicule, TypeMission
 from apps.structures.models import StructureFA
 from apps.structures.serializers import AgentSerializer, VehiculeSerializer
 from apps.territoire.models import Commune
@@ -164,6 +165,7 @@ class MissionSerializer(LocatedSerializer):
         if not sensible:
             for champ in ("authorization_ref", "delegate"):
                 del mission_dict[champ]
+        mission_dict["groups"] = resumer(mission.elements.all(), ModeleVehicule.values)
         mission_dict["access"] = {"internal": interne, "sensitive": sensible}
         mission_dict["rights"] = [d for d in sorted(TOUS) if droits.peut(d, mission)]
         mission_dict["actions"] = cycle.actions_possibles(mission, droits)
