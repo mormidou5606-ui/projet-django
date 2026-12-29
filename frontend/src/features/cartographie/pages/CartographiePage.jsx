@@ -82,7 +82,7 @@ export default function CartographiePage() {
   const markers = useMemo(() => reperes({ visible, listed, unites, unite, focus, marks, faShown, faArchives }), [visible, listed, unites, unite, focus, marks, faShown, faArchives])
   const zones = useMemo(() => zonesMissions(visible.zones ? listed : [], chosen), [visible.zones, listed, chosen])
   // Trait discontinu entre chaque unité et ses missions.
-  const liens = useMemo(() => liaisons(visible.missions ? unites : [], STATUS_COLORS, chosen, visible.elements), [visible.missions, visible.elements, unites, chosen])
+  const liens = useMemo(() => liaisons(visible.missions ? unites : [], STATUS_COLORS, chosen), [visible.missions, unites, chosen])
 
   function visit(p, move = false) {
     select(p)

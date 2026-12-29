@@ -29,15 +29,14 @@ function courbe(a, b) {
 }
 
 // Trait entre chaque unité et ses missions placées, dans la couleur du statut ; la mission choisie ressort.
-// `agent` : premier élément 3D de la mission, qui remplace son repère de près.
-export const liaisons = (unites, couleurs, choisie, modeles = false) => ({
+export const liaisons = (unites, couleurs, choisie) => ({
   type: 'FeatureCollection',
   features: unites.flatMap((u) =>
     u.missions
       .filter((m) => m.pos)
       .map((m) => ({
         type: 'Feature',
-        properties: { couleur: couleurs[m.status], opacite: !choisie || m === choisie ? 0.9 : 0.2, trait: m === choisie ? 3 : 2, agent: modeles && m.elements?.length ? [m.elements[0].longitude, m.elements[0].latitude] : null },
+        properties: { couleur: couleurs[m.status], opacite: !choisie || m === choisie ? 0.9 : 0.2, trait: m === choisie ? 3 : 2 },
         geometry: { type: 'LineString', coordinates: courbe(u, m.pos) },
       })),
   ),

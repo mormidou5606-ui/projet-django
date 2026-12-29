@@ -1,5 +1,5 @@
 import { LngLat, MercatorCoordinate } from 'maplibre-gl'
-import { ZOOM_VISIBLE } from '../utils/echelle.js'
+import { ZOOM_LIAISON } from '../utils/echelle.js'
 import { couper, elever } from '../utils/unites.js'
 
 // Couche de la vue 3D : les traits plats ne quittent pas le sol, ceux-ci passent au-dessus du relief.
@@ -36,10 +36,11 @@ export function createArcsLayer() {
       const dessin = toile.getContext('2d')
       dessin.setTransform(ratio, 0, 0, ratio, 0, 0)
       dessin.clearRect(0, 0, largeur, hauteur)
+      if (carte.getZoom() >= ZOOM_LIAISON) return
       const sol = (p) => carte.queryTerrainElevation(p) || 0
       for (const { properties, geometry } of traits) {
         const a = geometry.coordinates[0]
-        const b = (carte.getZoom() >= ZOOM_VISIBLE && properties.agent) || geometry.coordinates.at(-1)
+        const b = geometry.coordinates.at(-1)
         const trace = new Path2D()
         const arc = elever(a, b, LngLat.convert(a).distanceTo(LngLat.convert(b)), sol(a), sol(b), carte.getBearing()).map(([lng, lat, altitude]) => {
           const { x, y, z } = MercatorCoordinate.fromLngLat([lng, lat], altitude)

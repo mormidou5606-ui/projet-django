@@ -55,13 +55,6 @@ test('vue 3D : vu dans son axe, l’arc se penche pour rester visible', () => {
   assert.ok(Math.abs(ecart([0, 2], 90)[0]) < 1e-9, 'carte tournée : de nouveau vertical')
 })
 
-test('vue 3D : de près, l’arc rejoint l’agent si les éléments 3D sont affichés', () => {
-  const mission = { id: 1, unit_id: '1', status: 'en_cours', pos: { lat: 30.2, lng: -8.8 }, elements: [{ latitude: 30.21, longitude: -8.81 }] }
-  const agent = (modeles) => liaisons(unitesResponsables([mission], teams), {}, null, modeles).features[0].properties.agent
-  assert.deepEqual(agent(true), [-8.81, 30.21])
-  assert.equal(agent(false), null)
-})
-
 test('vue 3D : seule la partie à l’écran est tracée', () => {
   const [a, b] = [[0, 0, 1], [0.5, 0, 1]]
   assert.deepEqual(couper(a, b), [a, b])

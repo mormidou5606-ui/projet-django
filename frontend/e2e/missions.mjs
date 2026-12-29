@@ -276,6 +276,9 @@ await step('monde : lieu de la mission, puis fiche', async () => {
   await cmd.locator('.earth-host.est-proche').waitFor({ timeout: 15000 })
   await cmd.waitForTimeout(2000)
   expect(await cmd.locator('.earth-host.est-proche').count(), 'vue rapprochée gardée')
+  // Sur place, le trait vers l'unité disparaît.
+  const arc = cmd.locator('.maplibregl-canvas-container > canvas:not(.maplibregl-canvas)')
+  expect(!(await arc.evaluate((c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v) => v))), 'aucun arc de près')
   await button(cmd, /Voir la fiche/).click()
   await cmd.waitForURL(/missions\/\d+/)
 })

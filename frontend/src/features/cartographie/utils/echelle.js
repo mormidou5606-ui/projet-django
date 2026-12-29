@@ -1,5 +1,6 @@
 // Les éléments 3D sont posés au sol et ont une taille en mètres : ils suivent exactement le zoom de la carte.
 export const GROSSISSEMENT = 2 // deux fois la taille réelle, sinon un agent resterait illisible sur l'image satellite
+export const ZOOM_LIAISON = 13.5 // à partir de là, on est sur le lieu de la mission : le trait vers son unité disparaît
 export const ZOOM_VISIBLE = 17 // en dessous, seul le repère de la mission est affiché
 export const ZOOM_PRES = 20 // vue rapprochée d'un élément
 export const INCLINAISON = 65 // vue rapprochée : de face, et non de dessus
