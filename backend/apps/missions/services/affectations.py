@@ -17,10 +17,6 @@ from .commun import evenement, exiger_ouverte, missions_concurrentes, toucher, v
 QUANTITE_MAX = 9999
 
 
-def nom_agent(agent):
-    return f"{agent.grade.libelle} {agent.prenom} {agent.nom}"
-
-
 def agents_visibles(droits):
     agents = Agent.objects.select_related("grade", "structure")
     return droits.dans_perimetre(agents, "interne")
@@ -120,7 +116,7 @@ def affecter_agents(pk, lignes, droits, version=None):
         AffectationAgent.objects.create(
             mission=mission, agent=agents[agent_id], fonction=fonction, affecte_par=droits.user
         )
-    noms = ", ".join(nom_agent(agents[i]) for i in ids)
+    noms = ", ".join(agents[i].nom_complet for i in ids)
     return _conclure(mission, droits, f"Personnel affecté : {noms}.")
 
 
@@ -142,7 +138,7 @@ def changer_fonction(pk, agent_id, fonction, droits):
     ligne.fonction = fonction
     ligne.save(update_fields=["fonction"])
     return _conclure(
-        mission, droits, f"Fonction modifiée : {nom_agent(ligne.agent)} → {fonction.libelle}."
+        mission, droits, f"Fonction modifiée : {ligne.agent.nom_complet} → {fonction.libelle}."
     )
 
 
@@ -152,7 +148,7 @@ def retirer_agent(pk, agent_id, droits):
     ligne = _affectation(mission, agent_id)
     ligne.delete()
     return _conclure(
-        mission, droits, f"Personnel retiré : {nom_agent(ligne.agent)}.", TypeEvenement.RETRAIT
+        mission, droits, f"Personnel retiré : {ligne.agent.nom_complet}.", TypeEvenement.RETRAIT
     )
 
 

@@ -1,43 +1,19 @@
 """Pièces jointes privées : contrôle du contenu, dépôt et retrait (A24, MLD § 10)."""
 
-import hashlib
 from pathlib import PurePath
 
 from django.db import transaction
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import NotFound
 
 from apps.missions.models.execution import TypeEvenement
 from apps.missions.services.commun import evenement, exiger_ouverte, verrouiller
 from apps.missions.services.comptes_rendus import modifiable, verrouiller_compte_rendu
 from common.exceptions import Conflit
 
-from .models import TAILLE_MAX, Document, NatureDocument, TypeMime
+from .models import Document, NatureDocument
+from .validators import analyser
 
 PIECES_MAX = 10
-# Type déduit du contenu : le nom et le type annoncés par le navigateur ne font pas foi.
-SIGNATURES = (
-    (b"%PDF-", TypeMime.PDF, {".pdf"}),
-    (b"\xff\xd8\xff", TypeMime.JPEG, {".jpg", ".jpeg"}),
-    (b"\x89PNG\r\n\x1a\n", TypeMime.PNG, {".png"}),
-)
-
-
-def _analyser(fichier):
-    if not 1 <= fichier.size <= TAILLE_MAX:
-        raise ValidationError({"fichier": "Taille maximale : 10 Mo. Un fichier vide est refusé."})
-    debut = fichier.read(8)
-    extension = PurePath(fichier.name).suffix.lower()
-    for signature, type_mime, extensions in SIGNATURES:
-        if debut.startswith(signature) and extension in extensions:
-            break
-    else:
-        raise ValidationError({"fichier": "Formats acceptés : PDF, JPG et PNG."})
-    fichier.seek(0)
-    empreinte = hashlib.sha256()
-    for bloc in fichier.chunks():
-        empreinte.update(bloc)
-    fichier.seek(0)
-    return type_mime, empreinte.hexdigest()
 
 
 def _autoriser(mission, nature, droits):
@@ -54,7 +30,7 @@ def _autoriser(mission, nature, droits):
 
 
 def deposer(pk, nature, fichier, droits):
-    type_mime, empreinte = _analyser(fichier)
+    type_mime, empreinte = analyser(fichier)
     document = None
     try:
         with transaction.atomic():

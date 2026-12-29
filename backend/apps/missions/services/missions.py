@@ -10,7 +10,8 @@ from rest_framework.exceptions import ValidationError
 from apps.cartographie.models import ElementCarte
 from apps.missions.models import BesoinMateriel, BesoinVehicule, ConsultationMinistre, Mission
 from apps.missions.models.execution import TypeEvenement
-from apps.missions.models.mission import DUREE_MAX, Fondement, StatutMission
+from apps.missions.models.mission import Fondement, StatutMission
+from apps.missions.validators import controler_mission
 from common.exceptions import Conflit
 
 from . import affectations
@@ -41,55 +42,6 @@ SUIVIS = {
     "equipement_autre": "autres équipements",
     "notes": "observations",
 }
-
-
-def province_de(structure):
-    """Province de la structure, ou celle de son parent le plus proche."""
-    vues = set()
-    while structure and structure.pk not in vues:
-        if structure.province_id:
-            return structure.province_id
-        vues.add(structure.pk)
-        structure = structure.parent
-    return None
-
-
-def controler(mission, debut_change):
-    """Règles portant sur la mission elle-même (C1, C2, C6 à C9)."""
-    erreurs = {}
-    urgence = mission.fondement_emploi == Fondement.URGENCE_GOUVERNEUR
-    # Une urgence peut commencer immédiatement (art. 21 al. 2).
-    if debut_change and not urgence and mission.debut_prevu < timezone.now():
-        erreurs["start_at"] = "Le début doit être dans le futur."
-    if mission.fin_prevue <= mission.debut_prevu:
-        erreurs["end_at"] = "La fin doit être après le début."
-    elif mission.fin_prevue - mission.debut_prevu > DUREE_MAX:
-        erreurs["end_at"] = "La durée ne peut pas dépasser 366 jours."
-    effectif = mission.effectif_prevu
-    if mission.pk and effectif and effectif < (n := mission.affectations_agents.count()):
-        erreurs["staff"] = f"L'effectif ne peut pas être inférieur aux {n} agents déjà affectés."
-
-    structure = mission.structure
-    if not structure.actif:
-        erreurs["unit_id"] = "Structure désactivée."
-    hors_province = province_de(structure) != mission.commune.province_id
-    if mission.fondement_emploi == Fondement.GARDE_TERRITORIALE:
-        if structure.type != "garde_territoriale":
-            erreurs["unit_id"] = "Ce fondement exige une unité de garde territoriale (art. 17)."
-        elif hors_province:
-            erreurs["unit_id"] = "La garde territoriale n'est employée que dans sa province (art. 17)."
-    elif urgence:
-        if structure.type != "unite_intervention":
-            erreurs["unit_id"] = "L'urgence concerne une unité d'intervention générale (art. 21)."
-        elif hors_province:
-            erreurs["unit_id"] = "L'urgence est limitée au ressort du gouverneur (art. 21)."
-    elif mission.fondement_emploi == Fondement.INTERVENTION_GENERALE:
-        if not (mission.reference_autorisation or "").strip():
-            erreurs["authorization_ref"] = "Référence de l'autorisation obligatoire (art. 21)."
-        if not mission.delegataire:
-            erreurs["delegate"] = "Délégataire obligatoire (art. 21)."
-    if erreurs:
-        raise ValidationError(erreurs)
 
 
 def _besoins(mission, vehicules, materiels):
@@ -142,7 +94,7 @@ def creer(champs, droits, vehicules=None, materiels=None, elements=None):
     mission = Mission(cree_par=droits.user)
     _appliquer(mission, {"lieu": champs["commune"].nom, **champs})
     droits.exiger("creer", mission)
-    controler(mission, debut_change=True)
+    controler_mission(mission, debut_change=True)
     mission.annee = timezone.localdate().year
     # Un seul numéro attribué à la fois par année, même en écriture simultanée.
     with connection.cursor() as curseur:
@@ -182,7 +134,7 @@ def modifier(
     if "structure" in changes:
         droits.exiger("modifier", mission)
     if changes:
-        controler(mission, debut_change="debut_prevu" in changes)
+        controler_mission(mission, debut_change="debut_prevu" in changes)
     if changes & {"debut_prevu", "fin_prevue"}:
         affectations.revalider(mission, droits)
     libelles = [SUIVIS[n] for n in SUIVIS if n in changes]

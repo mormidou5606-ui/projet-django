@@ -15,12 +15,12 @@ from django.utils import timezone
 from apps.documents import services as documents
 from apps.documents.models import NatureDocument
 from apps.missions.models import Mission
+from apps.missions.permissions import Droits
 from apps.referentiels.models import Fonction, Grade, TypeMission
 from apps.structures.models import Agent, StructureFA
 from apps.territoire.models import Commune
 
 from . import affectations, cycle, missions
-from .droits import Droits
 
 # (nom, latitude, longitude) : positions fictives, dans Agadir.
 UNITES = (

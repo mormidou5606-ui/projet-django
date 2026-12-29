@@ -5,13 +5,9 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from apps.missions.models import CompteRendu, Incident
-from apps.missions.models.execution import (
-    MOTIF_MINIMUM,
-    Objectifs,
-    StatutCompteRendu,
-    TypeEvenement,
-)
+from apps.missions.models.execution import MOTIF_MINIMUM, StatutCompteRendu, TypeEvenement
 from apps.missions.models.mission import StatutMission
+from apps.missions.validators import controler_compte_rendu
 from common.exceptions import Conflit
 
 from .commun import evenement, exiger_ouverte, verifier_version, verrouiller
@@ -34,31 +30,6 @@ def verrouiller_compte_rendu(mission):
     return cr
 
 
-def controler(cr, incidents, debut, soumission):
-    erreurs, maintenant = {}, timezone.now()
-    if cr.fin_effective:
-        if cr.fin_effective <= debut:
-            erreurs["actual_end_at"] = "La fin effective doit suivre le début effectif."
-        elif cr.fin_effective > maintenant:
-            erreurs["actual_end_at"] = "La fin effective ne peut pas être future."
-    for i, incident in enumerate(incidents):
-        if not debut <= incident["survenu_le"] <= maintenant:
-            erreurs["incidents"] = f"Incident {i + 1} : date hors de la mission."
-            break
-    if soumission:
-        if not cr.fin_effective:
-            erreurs["actual_end_at"] = "Champ obligatoire."
-        if not cr.objectifs:
-            erreurs["objectives"] = "Champ obligatoire."
-        elif cr.objectifs != Objectifs.ATTEINTS and not cr.objectifs_detail:
-            erreurs["objectives_detail"] = "Précisez les objectifs non atteints."
-        for champ, nom in (("resultat", "result"), ("observations", "observations")):
-            if len(getattr(cr, champ)) < 10:
-                erreurs[nom] = "10 caractères minimum."
-    if erreurs:
-        raise ValidationError(erreurs)
-
-
 @transaction.atomic
 def enregistrer(pk, champs, droits, soumission=False, version=None):
     mission = verrouiller(pk, droits)
@@ -74,7 +45,7 @@ def enregistrer(pk, champs, droits, soumission=False, version=None):
     a_controler = (
         incidents if incidents is not None else list(cr.incidents.values("survenu_le"))
     )
-    controler(cr, a_controler, mission.debut_effectif, soumission)
+    controler_compte_rendu(cr, a_controler, mission.debut_effectif, soumission)
     if incidents is not None:
         cr.incidents.all().delete()
         Incident.objects.bulk_create(

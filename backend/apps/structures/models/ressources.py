@@ -49,6 +49,11 @@ class Agent(models.Model):
     def __str__(self):
         return f"{self.nom} {self.prenom} ({self.matricule})"
 
+    @property
+    def nom_complet(self):
+        """Grade, prénom et nom, comme sur les ordres et comptes rendus."""
+        return f"{self.grade.libelle} {self.prenom} {self.nom}"
+
 
 class EtatVehicule(models.TextChoices):
     DISPONIBLE = "disponible", "Disponible"

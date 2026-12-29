@@ -1,12 +1,13 @@
+from django.contrib.gis.geos import Point
 from django.core.exceptions import ValidationError as ErreurModele
 from rest_framework import serializers
 from rest_framework.fields import get_error_detail
 
-from apps.territoire.models import Commune, Province, Region
+from apps.referentiels.models import Grade, TypeVehicule
 from common.geo import LocatedSerializer
 
 from . import services
-from .models import CategoriePoi, PointInteret, StatutPoi
+from .models import CategoriePoi, ElementCarte, ModeleElement, PointInteret, StatutPoi
 
 
 class PointInteretSerializer(LocatedSerializer):
@@ -91,24 +92,39 @@ class ImportSerializer(serializers.Serializer):
     ignorer_invalides = serializers.BooleanField(default=False)
 
 
-class FiltreTerritoireSerializer(serializers.Serializer):
-    region = serializers.IntegerField(required=False)
-    province = serializers.IntegerField(required=False)
+class ElementSerializer(LocatedSerializer):
+    """Élément 3D de la carte de la mission. La liste envoyée remplace la précédente."""
 
+    orientation = serializers.IntegerField(min_value=0, max_value=359, default=0)
 
-class RegionSerializer(serializers.ModelSerializer):
+    # Le modèle d'un grade ou d'un véhicule vient de l'administration, pas de la saisie.
+    modele = serializers.ChoiceField(choices=ModeleElement.choices, required=False)
+    grade = serializers.SlugRelatedField(
+        slug_field="code", queryset=Grade.objects.all(), required=False, allow_null=True
+    )
+    vehicule = serializers.SlugRelatedField(
+        source="type_vehicule", slug_field="code", queryset=TypeVehicule.objects.all(),
+        required=False, allow_null=True,
+    )  # fmt: skip
+    nom = serializers.CharField(read_only=True)
+
     class Meta:
-        model = Region
-        fields = ["id", "code", "nom"]
+        model = ElementCarte
+        fields = ["modele", "grade", "vehicule", "nom", "latitude", "longitude", "orientation"]
 
-
-class ProvinceSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Province
-        fields = ["id", "code", "nom", "region"]
-
-
-class CommuneSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Commune
-        fields = ["id", "nom", "province"]
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        grade, vehicule = attrs.get("grade"), attrs.get("type_vehicule")
+        if grade and vehicule:
+            raise serializers.ValidationError("Un élément est un grade ou un véhicule, pas les deux.")
+        if grade or vehicule:
+            attrs["modele"] = (grade or vehicule).modele_3d
+            if not attrs["modele"]:
+                raise serializers.ValidationError(
+                    f"Aucun modèle 3D pour « {(grade or vehicule).libelle} »."
+                )
+        # Une modification partielle de la mission n'autorise pas un élément incomplet.
+        if "modele" not in attrs or attrs.get("latitude") is None:
+            raise serializers.ValidationError("Modèle et position obligatoires pour chaque élément 3D.")
+        latitude, longitude = attrs.pop("latitude"), attrs.pop("longitude")
+        return {"orientation": 0, **attrs, "position": Point(longitude, latitude, srid=4326)}

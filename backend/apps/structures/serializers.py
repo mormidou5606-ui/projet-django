@@ -3,7 +3,7 @@ from rest_framework import serializers
 
 from common.geo import LocatedSerializer
 
-from .models import StructureFA
+from .models import Agent, StructureFA, Vehicule
 
 
 class UserBriefSerializer(serializers.ModelSerializer):
@@ -40,3 +40,29 @@ class StructureSerializer(LocatedSerializer):
             data.pop("contact_email", None)
             data.pop("contact_phone", None)
         return data
+
+
+class AgentSerializer(serializers.ModelSerializer):
+    grade = serializers.CharField(source="grade.libelle")
+    first_name = serializers.CharField(source="prenom")
+    last_name = serializers.CharField(source="nom")
+    unit = serializers.CharField(source="structure.name")
+
+    class Meta:
+        model = Agent
+        fields = ["id", "matricule", "grade", "first_name", "last_name", "unit", "position"]
+
+
+class VehiculeSerializer(serializers.ModelSerializer):
+    plate = serializers.CharField(source="immatriculation")
+    type = serializers.CharField(source="type.code")
+    brand = serializers.CharField(source="marque")
+    unit = serializers.CharField(source="structure.name")
+    driver = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Vehicule
+        fields = ["id", "plate", "type", "brand", "driver", "unit", "etat"]
+
+    def get_driver(self, vehicule):
+        return vehicule.conducteur.nom_complet if vehicule.conducteur else ""

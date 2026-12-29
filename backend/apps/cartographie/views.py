@@ -6,20 +6,11 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 from apps.accounts.permissions import IsAdminOrReadOnly, est_admin
-from apps.territoire.models import Commune, Province, Region
 from common.exports import exporter
 
 from . import echanges, services
 from .models import PointInteret
-from .serializers import (
-    CommuneSerializer,
-    FiltrePoiSerializer,
-    FiltreTerritoireSerializer,
-    ImportSerializer,
-    PointInteretSerializer,
-    ProvinceSerializer,
-    RegionSerializer,
-)
+from .serializers import FiltrePoiSerializer, ImportSerializer, PointInteretSerializer
 
 
 class PointInteretViewSet(viewsets.ModelViewSet):
@@ -68,7 +59,6 @@ class PointInteretViewSet(viewsets.ModelViewSet):
     def geojson(self, request):
         return Response(services.vers_geojson(self.filter_queryset(self.get_queryset())))
 
-
     @action(detail=False, url_path="export", throttle_scope="export")
     def exporter(self, request):
         """Fichier CSV, Excel ou GeoJSON, avec les filtres de la liste."""
@@ -104,32 +94,3 @@ class PointInteretViewSet(viewsets.ModelViewSet):
         }
         refuse = demande.validated_data["confirmer"] and not rapport["importe"]
         return Response(rapport, 400 if refuse else 201 if rapport["importe"] else 200)
-
-
-class TerritoireViewSet(viewsets.ReadOnlyModelViewSet):
-    filter_backends = [SearchFilter]
-    search_fields = ["nom"]
-    filtres = ()
-
-    def get_queryset(self):
-        filtre = FiltreTerritoireSerializer(data=self.request.query_params)
-        filtre.is_valid(raise_exception=True)
-        valeurs = filtre.validated_data
-        return super().get_queryset().filter(**{c: valeurs[c] for c in self.filtres if c in valeurs})
-
-
-class RegionViewSet(TerritoireViewSet):
-    queryset = Region.objects.all()
-    serializer_class = RegionSerializer
-
-
-class ProvinceViewSet(TerritoireViewSet):
-    queryset = Province.objects.all()
-    serializer_class = ProvinceSerializer
-    filtres = ("region",)
-
-
-class CommuneViewSet(TerritoireViewSet):
-    queryset = Commune.objects.defer("contour")
-    serializer_class = CommuneSerializer
-    filtres = ("province",)

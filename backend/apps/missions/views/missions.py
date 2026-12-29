@@ -3,29 +3,30 @@ from datetime import datetime, time, timedelta
 from django.contrib.gis.geos import Point
 from django.db.models import Count, IntegerField, OuterRef, Prefetch, Subquery
 from django.db.models.functions import Coalesce
-from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework import mixins, status, viewsets
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.filters import OrderingFilter, SearchFilter
-from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 from apps.cartographie.models import GENERIQUES
-from apps.documents import services as documents
+from apps.documents.views import DocumentsMixin
 from apps.referentiels.models import ArticleMateriel, Fonction, Grade, TypeMission
 from apps.structures.models import StructureFA
 from common.exports import exporter
 
-from . import serializers as s
-from .models import AffectationAgent, Mission
-from .models.execution import EvenementMission, Transition
-from .models.mission import Delegataire, Fondement
-from .services import affectations, comptes_rendus, cycle
-from .services import missions as service
-from .services.droits import Droits
+from .. import serializers as s
+from ..models import AffectationAgent, Mission
+from ..models.execution import EvenementMission, Transition
+from ..models.mission import Delegataire, Fondement
+from ..services import affectations
+from ..services import missions as service
+from .affectations import AffectationsMixin
+from .commun import DroitsMixin
+from .comptes_rendus import CompteRenduMixin
+from .cycle import CycleMixin
 
 ELEMENTS = ("elements__grade", "elements__type_vehicule")
 LISTE = ("type", "structure", "commune__province__region", "compte_rendu")
@@ -43,30 +44,14 @@ AFFECTES = Coalesce(
 )
 
 
-class DroitsMixin:
-    """Droits calculés une fois par requête."""
-
-    @property
-    def droits(self):
-        if not hasattr(self, "_droits"):
-            self._droits = Droits(self.request.user)
-        return self._droits
-
-    def valider(self, classe, **options):
-        serializer = classe(data=self.request.data, **options)
-        serializer.is_valid(raise_exception=True)
-        return serializer.validated_data
-
-    def journaliser(self, action, **details):
-        """Précise la ligne du journal d'audit écrite par le middleware."""
-        self.request._request.audit = {
-            "action": action,
-            "objet_type": "mission",
-            "details": details,
-        }
-
-
-class MissionViewSet(DroitsMixin, viewsets.GenericViewSet):
+class MissionViewSet(
+    CycleMixin,
+    AffectationsMixin,
+    CompteRenduMixin,
+    DocumentsMixin,
+    DroitsMixin,
+    viewsets.GenericViewSet,
+):
     """Missions visibles selon les habilitations. Hors périmètre : 404."""
 
     queryset = Mission.objects.all()
@@ -241,129 +226,3 @@ class MissionViewSet(DroitsMixin, viewsets.GenericViewSet):
             [entete for entete, _ in s.COLONNES_EXPORT],
             s.lignes_export,
         )
-
-    # --- Cycle de vie ------------------------------------------------------
-    @action(detail=True, methods=["post"])
-    def transitions(self, request, pk=None):
-        d = self.valider(s.TransitionSerializer)
-        cycle.changer_statut(pk, d["action"], d["reason"], self.droits, d.get("version"))
-        self.journaliser("transition", transition=d["action"])
-        return self._detail(pk)
-
-    @action(detail=True, methods=["post"], url_path="consultation-ministre")
-    def consultation(self, request, pk=None):
-        service.consulter_ministre(pk, self.valider(s.ConsultationSerializer), self.droits)
-        self.journaliser("consultation_ministre")
-        return self._detail(pk, status.HTTP_201_CREATED)
-
-    # --- Affectations ------------------------------------------------------
-    @action(detail=True)
-    def disponibilites(self, request, pk=None):
-        mission = self.get_object()
-        self.droits.exiger("affecter", mission)
-        return Response(affectations.disponibilites(mission, self.droits))
-
-    @action(detail=True, methods=["post"])
-    def personnel(self, request, pk=None):
-        d = self.valider(s.AffectationAgentsSerializer)
-        lignes = [(e["agent_id"], e["role"]) for e in d["entries"]]
-        affectations.affecter_agents(pk, lignes, self.droits, d.get("version"))
-        self.journaliser("affectation", agents=[a for a, _ in lignes])
-        return self._detail(pk)
-
-    @action(detail=True, methods=["patch", "delete"], url_path=r"personnel/(?P<agent>\d+)")
-    def agent(self, request, pk=None, agent=None):
-        if request.method == "DELETE":
-            affectations.retirer_agent(pk, agent, self.droits)
-        else:
-            role = self.valider(s.FonctionSerializer)["role"]
-            affectations.changer_fonction(pk, agent, role, self.droits)
-        self.journaliser("affectation", agents=[int(agent)])
-        return self._detail(pk)
-
-    @action(detail=True, methods=["post"])
-    def vehicules(self, request, pk=None):
-        d = self.valider(s.AffectationVehiculesSerializer)
-        affectations.affecter_vehicules(pk, d["vehicle_ids"], self.droits, d.get("version"))
-        self.journaliser("affectation", vehicules=d["vehicle_ids"])
-        return self._detail(pk)
-
-    @action(detail=True, methods=["delete"], url_path=r"vehicules/(?P<vehicule>\d+)")
-    def vehicule(self, request, pk=None, vehicule=None):
-        affectations.retirer_vehicule(pk, vehicule, self.droits)
-        self.journaliser("affectation", vehicules=[int(vehicule)])
-        return self._detail(pk)
-
-    @action(detail=True, methods=["put", "delete"], url_path=r"materiel/(?P<article>\d+)")
-    def materiel(self, request, pk=None, article=None):
-        if request.method == "DELETE":
-            affectations.retirer_materiel(pk, article, self.droits)
-        else:
-            d = self.valider(s.MaterielSerializer)
-            affectations.allouer_materiel(
-                pk, int(article), d["planned"], d["assigned"], d["condition"], self.droits
-            )
-        self.journaliser("affectation", articles=[int(article)])
-        return self._detail(pk)
-
-    # --- Compte rendu ------------------------------------------------------
-    @action(detail=True, methods=["put"], url_path="compte-rendu")
-    def compte_rendu(self, request, pk=None):
-        soumission = request.query_params.get("submit") == "1"
-        version = self.valider(s.VersionSerializer).get("version")
-        champs = self.valider(s.CompteRenduSerializer)
-        comptes_rendus.enregistrer(pk, champs, self.droits, soumission, version)
-        self.journaliser("compte_rendu", soumission=soumission)
-        return self._detail(pk)
-
-    @action(detail=True, methods=["post"], url_path="compte-rendu/revue")
-    def revue(self, request, pk=None):
-        d = self.valider(s.RevueSerializer)
-        comptes_rendus.examiner(pk, d["decision"], d["reason"], self.droits)
-        self.journaliser("revue_compte_rendu", decision=d["decision"])
-        return self._detail(pk)
-
-    # --- Documents ---------------------------------------------------------
-    @action(detail=True, methods=["post"], url_path="documents", parser_classes=[MultiPartParser])
-    def documents(self, request, pk=None):
-        d = self.valider(s.DepotSerializer)
-        document = documents.deposer(pk, d["nature"], d["fichier"], self.droits)
-        self.journaliser("depot_document", document=document.pk)
-        return Response(s.DocumentSerializer(document).data, status.HTTP_201_CREATED)
-
-    @action(detail=True, methods=["get", "delete"], url_path=r"documents/(?P<document>\d+)")
-    def document(self, request, pk=None, document=None):
-        if request.method == "DELETE":
-            documents.retirer(pk, document, self.droits)
-            self.journaliser("retrait_document", document=int(document))
-            return Response(status=status.HTTP_204_NO_CONTENT)
-        piece = documents.trouver(pk, document, self.droits)
-        self.journaliser("telechargement", document=piece.pk)
-        return FileResponse(
-            piece.fichier.open("rb"),
-            as_attachment=True,
-            filename=piece.nom_original,
-            content_type=piece.type_mime,
-        )
-
-
-class RessourceViewSet(DroitsMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
-    """Listes en lecture seule. L'écriture se fait dans Django Admin."""
-
-    filter_backends = [SearchFilter]
-
-
-class AgentViewSet(RessourceViewSet):
-    serializer_class = s.AgentSerializer
-    search_fields = ["matricule", "nom", "prenom"]
-
-    def get_queryset(self):
-        return affectations.agents_visibles(self.droits).filter(actif=True)
-
-
-class VehiculeViewSet(RessourceViewSet):
-    serializer_class = s.VehiculeSerializer
-    search_fields = ["immatriculation", "marque"]
-
-    def get_queryset(self):
-        return affectations.vehicules_visibles(self.droits).filter(actif=True)
