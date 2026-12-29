@@ -131,44 +131,8 @@
   border-radius: 12px;
   font-size: 12px;
 }
-.title-band .data-refresh,
-.dashboard-page > .data-refresh {
-  background: #06152650;
-  color: #e6fffa;
-  border-color: #d3faff42;
-  font-variant-numeric: tabular-nums;
-}
-.title-band .data-refresh:hover {
-  background: #057959;
-}
 .data-refresh:disabled {
   opacity: 0.6;
-}
-.command-shell .title-band {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background:
-    radial-gradient(
-      ellipse at 80% 0%,
-      color-mix(in srgb, var(--section, #35bfa0) 15%, transparent),
-      transparent 62%
-    ),
-    linear-gradient(110deg, #0c1d36, #123444) !important;
-  flex-wrap: wrap;
-}
-.command-shell .title-band:after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-radial-gradient(
-    ellipse 240px 110px at 85% 190%,
-    transparent 0 11px,
-    #d5fff913 12px,
-    transparent 13px
-  );
 }
 .command-shell .module-tools {
   row-gap: 10px;
@@ -231,7 +195,6 @@ th[aria-sort='descending'] .column-order span,
 .command-shell .preferences select {
   max-width: 100%;
 }
-.command-shell .app-nav-link:focus-visible,
 .command-shell button:focus-visible {
   outline: 2px solid var(--signal);
   outline-offset: 2px;
@@ -253,42 +216,16 @@ th[aria-sort='descending'] .column-order span,
   .command-shell .quick-start {
     padding: 7px;
   }
-  .command-shell .app-header .header-account {
-    gap: 3px !important;
-  }
   .quick-item small {
     display: none;
   }
   .quick-item strong {
     flex: 1;
   }
-  .command-shell .app-header .header-controls {
-    gap: 4px !important;
-  }
-  .command-shell .header-language-button {
-    padding-inline: 5px !important;
-  }
-  .command-shell .module-title h1 {
-    font-size: 12px;
-  }
-  .command-shell .title-band {
-    padding: 14px;
-  }
-  .command-shell .title-band h1 {
-    font-size: 17px;
-  }
   .data-refresh {
     font-size: 11px;
     gap: 4px;
     padding: 7px;
-  }
-  .command-shell .title-band > div {
-    flex-basis: 70%;
-  }
-}
-@media (max-width: 370px) {
-  .command-shell .module-title {
-    display: none;
   }
 }
 html[data-motion='reduced'] *,
