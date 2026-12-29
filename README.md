@@ -2,7 +2,7 @@
 
 **Prototype non officiel** consacré au contexte des Forces Auxiliaires marocaines. Le signe graphique représente un relief stylisé. Il ne constitue ni un emblème institutionnel ni une preuve d’habilitation.
 
-Les pages /dashboard et /intelligence séparent les publications nationales des fiches internes. [Inventaire des sources et droits à vérifier](frontend/public/assets/sources-maroc.html).
+[Inventaire des sources et droits à vérifier](frontend/public/assets/sources-maroc.html).
 
 L'interface est disponible en français, en arabe (avec prise en charge RTL) et en anglais.
 
@@ -14,11 +14,11 @@ Cliquer sur un en-tête pour passer du tri croissant au tri décroissant puis re
 
 ## Cartographie
 
-Ouvrir /globe pour la carte du Maroc et le relief ombré. Cette adresse reste compatible avec les anciens favoris. Le rendu nécessite WebGL 2. L’atlas du Maroc reste disponible sur /carte.
+Ouvrir /globe pour la carte du Maroc et le relief ombré. Le rendu nécessite WebGL 2.
 
-Toutes les cartes sont centrées sur le Maroc : les pays voisins restent en retrait (satellite assombri, sans nom ni frontière), et le déplacement est limité à cette zone. Le tracé (`frontend/src/world/data/voisins.geojson`) est produit par `tools/voisins.py`.
+Toutes les cartes sont centrées sur le Maroc : les pays voisins restent en retrait (satellite assombri, sans nom ni frontière), et le déplacement est limité à cette zone. Le tracé (`frontend/src/features/cartographie/data/voisins.geojson`) est produit par `tools/voisins.py`.
 
-Fonds de carte : Satellite, Plan (rues et noms Esri à partir du zoom 8, fond sans texte avant) et Relief.
+Fonds de carte : Plan (par défaut), Satellite et Relief. Google s'ajoute si une clé est configurée.
 
 ### Missions et unités responsables
 
@@ -43,10 +43,6 @@ La palette du formulaire a trois catégories, avec une recherche :
 Le modèle 3D d'un grade ou d'un type de véhicule se règle dans l'administration Django (champ « modèle 3D ») ; sans modèle, l'entrée est affichée mais inactive. Les correspondances initiales suivent la table de l'article 28, car les fichiers fournis portent les noms des grades des FAR. Mokaddem-chef, Mokaddem et Mokhazni utilisent l'agent en gilet (`agent.glb`). Il manque un modèle pour les six types de véhicule. Le fichier « Colonel Major » est importé mais n'est associé à aucun grade : il ne figure pas dans l'article 28.
 
 Les fichiers des grades (`frontend/public/models/`) ne contiennent que les insignes, posés sur un corps commun chargé une seule fois. `bande_pantalon.glb` ajoute la bande noire du pantalon à partir de Lieutenant.
-
-## Atlas GeoAI
-
-Dans Cartographie, ouvrir Calques pour mesurer ou comparer les images de végétation et GeoAI pour les synthèses régionales. Les données publiques de référence sont fournies dans le build. Les tests géographiques sont disponibles via npm.cmd --prefix frontend test. La route /parametres configure la langue, le thème, la densité et le fond de carte initial.
 
 ## Démonstration rapide sous Windows
 
@@ -85,24 +81,35 @@ aux utilisateurs ayant le rôle `admin`. Les utilisateurs `user` peuvent consult
 
 ```text
 backend/
-  config/          # Paramètres Django et routes
-  common/          # Outils communs : erreurs, exports, pagination, contrôles géographiques
-  apps/accounts/   # Utilisateurs, profils, rôles et journal d'audit
-  apps/teams/      # Unités et équipes
-  apps/missions/   # Missions : modèles, services, API et référentiels
-  apps/maps/       # Points d'intérêt : modèle, services, API et administration
-  scripts/         # Démonstration et scripts ponctuels
-  .env.example     # Modèle de configuration
+  config/               # Paramètres Django et routes
+  common/               # Outils communs : erreurs, exports, tableur, pagination, géographie, déplacement de modèles
+  apps/accounts/        # Comptes, profils, rôles, habilitations et connexion
+  apps/structures/      # Structures des Forces Auxiliaires, agents et véhicules
+  apps/referentiels/    # Grades, types et autres listes de référence
+  apps/territoire/      # Régions, provinces et communes
+  apps/missions/        # Missions : cycle de vie, affectations et comptes rendus
+  apps/cartographie/    # Points d'intérêt et éléments posés sur la carte
+  apps/documents/       # Pièces jointes privées
+  apps/audit/           # Journal d'audit
+  apps/historique/      # Migrations des anciennes applications teams et maps, à conserver
+  scripts/              # Démonstration et scripts ponctuels
+  .env.example          # Modèle de configuration
 
 frontend/
-  src/missions/    # Gestion des missions
-  src/world/       # Cartographie 2D/3D et sites des Forces Auxiliaires
-  src/pages/       # Pages de l'application
-  src/components/  # Mise en page et composants communs
+  src/app/              # Routes et mise en page
+  src/features/         # Un dossier par domaine : auth, missions, cartographie, structures, administration
+  src/shared/           # Client API, session, composants, langues et styles communs
+  e2e/                  # Parcours dans un vrai navigateur
 
-deploy/            # Configuration du serveur web (Caddy)
-tools/             # Données cartographiques, installation de PostGIS et sauvegarde
+deploy/                 # Configuration du serveur web (Caddy)
+tools/                  # Données cartographiques, installation de PostGIS et sauvegarde
 ```
+
+Dans une application Django, les règles métier sont dans `services`, les contrôles de saisie dans `validators`, les droits dans `permissions`, et l'API dans `serializers` et `views`. Dans une feature, on trouve selon les besoins `pages`, `components`, `hooks`, `layers`, `services`, `utils`, `data`, `styles` et `tests`.
+
+Côté frontend, un import vers un autre domaine s'écrit `#shared/…` ou `#features/…`, avec l'extension du fichier. À l'intérieur d'un domaine, il est relatif.
+
+Les tables PostgreSQL gardent leur nom d'origine (`db_table`), même quand le modèle a changé de nom ou d'application. Ne pas supprimer les migrations de `apps/historique`.
 
 ## Installation avec une base persistante
 
@@ -187,7 +194,6 @@ Base API : `http://localhost:8000/api/`
 | Utilisateurs | `/api/users/` |
 | Utilisateur courant | `/api/users/me/` |
 | Équipes | `/api/teams/` |
-| Connexion | `/api/auth/token/`, `/api/auth/token/refresh/`, `/api/auth/logout/` |
 | Import et export | `/api/maps/pois/import/`, `/api/maps/pois/export/`, `/api/missions/export/` |
 | Missions | `/api/missions/` |
 | Points d'intérêt | `/api/maps/pois/`, `/api/maps/pois/geojson/` |
@@ -208,15 +214,13 @@ nécessitent une authentification.
 
 ## Fonds de carte et niveaux de détail
 
-- **Satellite** : Esri World Imagery, niveau natif adaptatif 19 près de Casablanca,
-  Rabat, Marrakech, Fès, Agadir, Tanger et Oujda, dans un rayon de 3 km ; niveau natif 18
-  au nord de ~28,7°N et 17 dans le grand sud, selon la couverture réelle du fournisseur.
 - **Plan** (fond par défaut, sur la carte principale et dans les missions) : carte vectorielle OpenFreeMap,
   données OpenStreetMap, sans clé ; bâtiments en 3D à partir du zoom 14. Les frontières et les noms de pays
   du fournisseur sont retirés : l'application trace les siennes.
+- **Satellite** : Esri World Imagery, images natives jusqu'au zoom 18.
+- **Relief** : OpenTopoMap, images natives jusqu'au zoom 15.
 
-Le zoom d'affichage est limité à 19. Augmenter davantage ne fournit pas de
-détail supplémentaire et peut afficher des tuiles indisponibles chez le fournisseur.
+Le zoom d'affichage va jusqu'à 21. Au-delà du niveau natif, l'image est agrandie sans détail supplémentaire.
 
 ## Données de démonstration
 
@@ -225,10 +229,10 @@ Une base avec `DATA_ORIGIN=demo` n'affiche que des points d'intérêt fictifs. L
 Pour une démonstration, utiliser **scripts/demo.py**. Le script crée aussi trois unités et cinq missions fictives, une par statut ouvert (`seed_missions_demo`, refusé hors de `DATA_ORIGIN=demo`).
 
 Pour ajouter uniquement les 21 entrées territoriales de la Zone Sud (19 provinces
-et 2 préfectures) aux équipes de secours, depuis `backend/` :
+et 2 préfectures) aux structures, depuis `backend/` :
 
 ```bash
-python manage.py migrate teams
+python manage.py migrate
 python manage.py sync_zone_sud_territorial_teams
 ```
 
