@@ -1,7 +1,6 @@
 """Connexion et déconnexion : limitation des tentatives et journal (RG-31)."""
 
 import hashlib
-import ipaddress
 from math import ceil
 
 from django.contrib.auth.models import User
@@ -9,7 +8,7 @@ from django.contrib.auth.signals import user_logged_in, user_logged_out, user_lo
 from django.dispatch import receiver
 from django.http import HttpResponse
 from rest_framework.exceptions import AuthenticationFailed
-from rest_framework.throttling import BaseThrottle, SimpleRateThrottle
+from rest_framework.throttling import SimpleRateThrottle
 from rest_framework_simplejwt.serializers import (
     TokenBlacklistSerializer,
     TokenObtainPairSerializer,
@@ -18,17 +17,10 @@ from rest_framework_simplejwt.serializers import (
 from rest_framework_simplejwt.settings import api_settings as jwt
 from rest_framework_simplejwt.utils import get_md5_hash_password
 
-from .models import AuditEntry, ResultatAudit
+from apps.audit.models import AuditEntry, ResultatAudit
+from common.requetes import adresse_ip
 
 COMPTE_INCONNU = 0
-
-
-def adresse_ip(request):
-    """Adresse du client. X-Forwarded-For n'est lu que derrière un proxy déclaré."""
-    try:
-        return str(ipaddress.ip_address(BaseThrottle().get_ident(request)))
-    except ValueError:
-        return None
 
 
 def journaliser(request, action, acteur, resultat=ResultatAudit.SUCCES):

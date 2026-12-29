@@ -1,6 +1,8 @@
-from rest_framework import serializers
-from common.geo import LocatedSerializer
 from django.contrib.auth.models import User
+from rest_framework import serializers
+
+from common.geo import LocatedSerializer
+
 from .models import RescueTeam
 
 

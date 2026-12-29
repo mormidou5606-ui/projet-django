@@ -8,7 +8,7 @@ import django.db.models.expressions
 import django.db.models.functions.text
 import django.db.models.lookups
 import django.utils.timezone
-import apps.missions.models.execution
+import apps.documents.models
 from django.conf import settings
 from django.contrib.postgres.operations import CreateExtension, TrigramExtension
 from django.db import migrations, models
@@ -274,7 +274,7 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('nature', models.CharField(choices=[('ordre_mission', 'Ordre de mission'), ('piece_mission', 'Pièce de la mission'), ('piece_compte_rendu', 'Pièce du compte rendu')], max_length=20)),
-                ('fichier', models.FileField(max_length=255, storage=apps.missions.models.execution.stockage_documents, upload_to=apps.missions.models.execution.chemin_document)),
+                ('fichier', models.FileField(max_length=255, storage=apps.documents.models.stockage_documents, upload_to=apps.documents.models.chemin_document)),
                 ('nom_original', models.CharField(max_length=255)),
                 ('type_mime', models.CharField(choices=[('application/pdf', 'PDF'), ('image/jpeg', 'JPEG'), ('image/png', 'PNG')], max_length=40)),
                 ('taille', models.PositiveIntegerField(help_text='Octets')),

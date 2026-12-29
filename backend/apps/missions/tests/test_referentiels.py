@@ -2,8 +2,8 @@
 
 from django.test import TestCase
 
-from apps.missions.models import ArticleMateriel, Grade
-from apps.missions.services.referentiels import importer_referentiels
+from apps.referentiels.models import ArticleMateriel, Grade
+from apps.referentiels.services import importer_referentiels
 
 
 class ReferentielsTests(TestCase):

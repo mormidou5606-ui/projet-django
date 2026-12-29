@@ -14,10 +14,13 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
 
-from apps.accounts.models import AuditEntry
+from apps.audit.models import AuditEntry
+from apps.documents.models import Document
 from apps.missions import models as m
-from apps.missions.services.referentiels import importer_referentiels
+from apps.referentiels.models import ArticleMateriel, Grade, TypeMission, TypeVehicule
+from apps.referentiels.services import importer_referentiels
 from apps.teams.models import RescueTeam
+from apps.territoire.models import Commune, Province, Region
 
 URL = "/api/missions/"
 PDF = b"%PDF-1.4 contenu fictif"
@@ -30,11 +33,11 @@ def heure(jours=0, heures=0):
 def creer_monde(d):
     """Inspection > région > province > unités, avec un compte par rôle."""
     importer_referentiels()
-    d.region = m.Region.objects.create(code="ZZ-01", nom="Région fictive")
-    d.province = m.Province.objects.create(code="ZZ.1", nom="Province fictive", region=d.region)
-    d.province_b = m.Province.objects.create(code="ZZ.2", nom="Province B", region=d.region)
-    d.commune = m.Commune.objects.create(nom="Commune fictive", province=d.province)
-    d.commune_b = m.Commune.objects.create(nom="Commune B", province=d.province_b)
+    d.region = Region.objects.create(code="ZZ-01", nom="Région fictive")
+    d.province = Province.objects.create(code="ZZ.1", nom="Province fictive", region=d.region)
+    d.province_b = Province.objects.create(code="ZZ.2", nom="Province B", region=d.region)
+    d.commune = Commune.objects.create(nom="Commune fictive", province=d.province)
+    d.commune_b = Commune.objects.create(nom="Commune B", province=d.province_b)
 
     def structure(nom, type_, niveau, parent=None, **champs):
         return RescueTeam.objects.create(
@@ -74,18 +77,18 @@ def creer_monde(d):
         m.Habilitation.objects.create(user=user, role=role, structure=s, accorde_par=d.admin)
         d.comptes[role] = user
 
-    d.grade = m.Grade.objects.get(code="mokhazni")
+    d.grade = Grade.objects.get(code="mokhazni")
     d.agents = [
         m.Agent.objects.create(
             matricule=f"FICTIF-{i}", nom=f"Nom{i}", prenom="Agent", grade=d.grade, structure=d.unite
         )
         for i in range(4)
     ]
-    d.type_vehicule = m.TypeVehicule.objects.get(code="ambulance")
+    d.type_vehicule = TypeVehicule.objects.get(code="ambulance")
     d.vehicule = m.Vehicule.objects.create(
         immatriculation="FICTIF-V1", type=d.type_vehicule, structure=d.unite
     )
-    d.article = m.ArticleMateriel.objects.get(designation="Radios portatives")
+    d.article = ArticleMateriel.objects.get(designation="Radios portatives")
     d.article.stock_total = 10
     d.article.save()
 
@@ -254,7 +257,7 @@ class CreationTests(ApiMissionTestCase):
             ("Inspecteur de 1ère classe", "capitaine", "inspecteur_1", None),
         )
         chemin = f"{r['id']}/"
-        m.Grade.objects.filter(code="mokhazni").update(modele_3d=None)
+        Grade.objects.filter(code="mokhazni").update(modele_3d=None)
         for refus in (
             {"grade": "mokhazni", **place},  # aucun modèle réglé
             {"grade": "capitaine", **place},  # grade FAR, pas FA
@@ -263,7 +266,7 @@ class CreationTests(ApiMissionTestCase):
         ):
             with self.subTest(refus):
                 self.assertIn("elements", self.appel("patch", chemin, {"elements": [refus]}, 400)["errors"])
-        m.TypeVehicule.objects.filter(code="ambulance").update(modele_3d="fourgon")
+        TypeVehicule.objects.filter(code="ambulance").update(modele_3d="fourgon")
         r = self.appel("patch", chemin, {"elements": [inspecteur, {"vehicule": "ambulance", **place}]}, 200)
         self.assertEqual([e["nom"] for e in r["elements"]], ["Inspecteur de 1ère classe", "Ambulance"])
         with self.assertNumQueries(7):  # une requête par relation, quel que soit le nombre d'éléments
@@ -365,7 +368,7 @@ class CreationTests(ApiMissionTestCase):
             "delegate": "ministre", "latitude": 32.0, "longitude": -6.0,
         }  # fmt: skip
         pk = self.creer(**historique)["id"]
-        m.TypeMission.objects.filter(code="maintien_ordre").update(actif=False)
+        TypeMission.objects.filter(code="maintien_ordre").update(actif=False)
         r = self.appel(
             "patch",
             f"{pk}/",
@@ -711,7 +714,7 @@ class AffectationTests(ApiMissionTestCase):
         for chemin in ("vehicules", "materiel", "personnel"):
             self.appel("delete", f"{pk}/{chemin}/999999/", attendu=404)
         self.appel("patch", f"{pk}/personnel/999999/", {"role": "Agent"}, 404)
-        m.ArticleMateriel.objects.filter(pk=self.article.pk).update(actif=False)
+        ArticleMateriel.objects.filter(pk=self.article.pk).update(actif=False)
         self.appel("put", f"{pk}/materiel/{self.article.pk}/", ligne, 409)
 
     def test_meme_fonction_sans_nouvel_evenement(self):
@@ -766,7 +769,7 @@ class DroitsTests(ApiMissionTestCase):
 
     def test_donnees_masquees_selon_le_role(self):
         pk = self.validee()
-        piece = m.Document.objects.get(mission=pk).pk
+        piece = Document.objects.get(mission=pk).pk
         r = self.appel("get", f"{pk}/")
         self.assertIn("personnel", r)
         self.assertNotIn("authorization_ref", r)

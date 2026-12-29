@@ -5,8 +5,8 @@ from django.contrib.gis.geos import Point
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
+from apps.territoire.models import Commune, Province, Region
 from common.modeles import cle_nom
-from apps.missions.models import Commune, Province, Region
 
 from .models import PointInteret, StatutPoi
 

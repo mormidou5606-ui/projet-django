@@ -9,10 +9,10 @@ from django.core.validators import URLValidator
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.referentiels.models import ModelePersonnel, ModeleVehicule
+from apps.territoire.models import Commune, Region
 from common.geo import locate
 from common.modeles import choix_ck, renseigne
-from apps.missions.models import Commune, Region
-from apps.missions.models.referentiels import ModelePersonnel, ModeleVehicule
 
 
 class CategoriePoi(models.TextChoices):
@@ -59,7 +59,7 @@ class PointInteret(models.Model):
     nom = models.CharField(max_length=200)
     categorie = models.CharField("catégorie", max_length=20, choices=CategoriePoi)
     region = models.ForeignKey(
-        "missions.Region",
+        "territoire.Region",
         models.PROTECT,
         null=True,
         blank=True,
@@ -67,10 +67,10 @@ class PointInteret(models.Model):
         verbose_name="région",
     )
     province = models.ForeignKey(
-        "missions.Province", models.PROTECT, null=True, blank=True, related_name="points_interet"
+        "territoire.Province", models.PROTECT, null=True, blank=True, related_name="points_interet"
     )
     commune = models.ForeignKey(
-        "missions.Commune", models.PROTECT, null=True, blank=True, related_name="points_interet"
+        "territoire.Commune", models.PROTECT, null=True, blank=True, related_name="points_interet"
     )
     position = models.PointField(srid=4326, null=True, blank=True)
     description = models.TextField(max_length=2000, blank=True, default="")
@@ -226,9 +226,9 @@ class ElementCarte(models.Model):
         "missions.Mission", on_delete=models.CASCADE, related_name="elements"
     )
     modele = models.CharField("modèle", max_length=20, choices=ModeleElement)
-    grade = models.ForeignKey("missions.Grade", models.PROTECT, null=True, blank=True, related_name="+")
+    grade = models.ForeignKey("referentiels.Grade", models.PROTECT, null=True, blank=True, related_name="+")
     type_vehicule = models.ForeignKey(
-        "missions.TypeVehicule", models.PROTECT, null=True, blank=True, related_name="+"
+        "referentiels.TypeVehicule", models.PROTECT, null=True, blank=True, related_name="+"
     )
     position = models.PointField(srid=4326)
     orientation = models.PositiveSmallIntegerField(default=0, help_text="Degrés, sens horaire ; 0 : de face pour l'observateur.")

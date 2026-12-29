@@ -2,8 +2,8 @@ from django.core.exceptions import ValidationError as ErreurModele
 from rest_framework import serializers
 from rest_framework.fields import get_error_detail
 
+from apps.territoire.models import Commune, Province, Region
 from common.geo import LocatedSerializer
-from apps.missions.models import Commune, Province, Region
 
 from . import services
 from .models import CategoriePoi, PointInteret, StatutPoi

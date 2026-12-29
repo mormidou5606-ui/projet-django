@@ -1,26 +1,24 @@
 """Affectation du personnel, des véhicules et du matériel (C2 à C5, RG-24 à RG-28)."""
 
 from django.db import transaction
-from django.db.models import Count, Q, Sum
+from django.db.models import Q, Count, Sum
 from rest_framework.exceptions import NotFound, ValidationError
 
-from common.exceptions import Conflit
 from apps.missions.models import (
     AffectationAgent,
     AffectationVehicule,
     Agent,
     AllocationMateriel,
-    ArticleMateriel,
-    Fonction,
-    TypeVehicule,
     Vehicule,
 )
 from apps.missions.models.execution import TypeEvenement
 from apps.missions.models.mission import StatutMission
 from apps.missions.models.ressources import EtatVehicule, PositionStatutaire
+from apps.referentiels.models import ArticleMateriel, Fonction, TypeVehicule
+from apps.referentiels.services import FONCTION_ADJOINT
+from common.exceptions import Conflit
 
 from .commun import evenement, exiger_ouverte, missions_concurrentes, toucher, verrouiller
-from .referentiels import FONCTION_ADJOINT
 
 QUANTITE_MAX = 9999
 

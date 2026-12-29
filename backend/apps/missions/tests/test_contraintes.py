@@ -5,9 +5,12 @@ from django.db import connection
 from django.db.models import QuerySet
 from django.utils import timezone
 
-from apps.accounts.models import AuditEntry
+from apps.audit.models import AuditEntry
+from apps.documents.models import Document
 from apps.maps.models import ElementCarte, PointInteret
 from apps.missions import models as m
+from apps.referentiels.models import ArticleMateriel, TypeVehicule
+from apps.territoire.models import Commune
 
 from .test_modeles import ModeleTestCase
 
@@ -28,7 +31,7 @@ class ContraintesTests(ModeleTestCase):
             statut_arrivee="en_attente_validation",
             acteur=auteur,
         )
-        document = m.Document.objects.create(
+        document = Document.objects.create(
             mission=mission,
             nature="piece_mission",
             fichier="missions/fictif.pdf",
@@ -82,8 +85,8 @@ class ContraintesTests(ModeleTestCase):
 
     def test_doublons_et_quantites(self):
         d, mission = self.d, self.mission()
-        article = m.ArticleMateriel.objects.create(designation="Article fictif", categorie="Test")
-        type_vehicule = m.TypeVehicule.objects.create(code="t", libelle="t")
+        article = ArticleMateriel.objects.create(designation="Article fictif", categorie="Test")
+        type_vehicule = TypeVehicule.objects.create(code="t", libelle="t")
         vehicule = m.Vehicule.objects.create(
             immatriculation="FICTIF-9", type=type_vehicule, structure=d.structure
         )
@@ -111,5 +114,5 @@ class ContraintesTests(ModeleTestCase):
         with connection.cursor() as c:
             c.execute("SELECT tablename FROM pg_indexes WHERE indexdef LIKE '%USING gist%'")
             tables = {t for (t,) in c.fetchall()}
-        for modele in (m.Mission, m.Commune, ElementCarte, PointInteret):
+        for modele in (m.Mission, Commune, ElementCarte, PointInteret):
             self.assertIn(modele._meta.db_table, tables)

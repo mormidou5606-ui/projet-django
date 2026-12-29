@@ -3,7 +3,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db.models import Count
 
 from apps.maps.models import PointInteret
-from apps.missions.models import Commune
+from apps.territoire.models import Commune
 
 
 class Command(BaseCommand):

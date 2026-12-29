@@ -4,9 +4,9 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 
-from apps.missions.models import Province
-from apps.missions.services.territoire import importer_territoire
 from apps.teams.models import RescueTeam
+from apps.territoire.models import Province
+from apps.territoire.services import importer_territoire
 
 
 class ZoneSudTerritorialTeamsCommandTests(TestCase):

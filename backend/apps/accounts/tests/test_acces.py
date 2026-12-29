@@ -13,7 +13,8 @@ from django.test import override_settings
 from django.urls import get_resolver, resolve
 from rest_framework.test import APITestCase
 
-from apps.accounts.models import AuditEntry
+from apps.audit.models import AuditEntry
+from apps.documents.models import Document
 from apps.maps.models import PointInteret
 from apps.maps.services import modifier
 from apps.missions import models as m
@@ -136,7 +137,7 @@ class MatriceAccesTests(APITestCase):
         self.ids["mission"] = self.mission
         r = self.appeler("post", "missions/{mission}/documents/", "document")
         self.assertEqual(r.status_code, 201, r.data)
-        self.ids["document"] = m.Document.objects.get().pk
+        self.ids["document"] = Document.objects.get().pk
         for methode, adresse, contenu in (
             ("post", "missions/{mission}/personnel/", "agents"),
             ("post", "missions/{mission}/vehicules/", "vehicules"),

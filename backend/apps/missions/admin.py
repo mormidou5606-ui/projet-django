@@ -7,80 +7,9 @@ de cycle de vie, de chevauchement et d'historique.
 from django.contrib import admin
 from django.contrib.gis.admin import GISModelAdmin
 
+from common.administration import LectureSeule
+
 from . import models
-
-
-class LectureSeule:
-    def has_add_permission(self, request, obj=None):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
-
-
-@admin.register(models.Region)
-class RegionAdmin(admin.ModelAdmin):
-    list_display = ("code", "nom")
-    search_fields = ("code", "nom")
-
-
-@admin.register(models.Province)
-class ProvinceAdmin(admin.ModelAdmin):
-    list_display = ("code", "nom", "region")
-    list_filter = ("region",)
-    list_select_related = ("region",)
-    search_fields = ("code", "nom")
-
-
-@admin.register(models.Commune)
-class CommuneAdmin(GISModelAdmin):
-    list_display = ("nom", "province")
-    list_filter = ("province__region",)
-    list_select_related = ("province",)
-    search_fields = ("nom", "province__nom")
-    autocomplete_fields = ("province",)
-
-    def get_queryset(self, request):
-        # Le contour, volumineux, ne se charge que sur la fiche.
-        return super().get_queryset(request).defer("contour")
-
-
-@admin.register(models.Grade)
-class GradeAdmin(admin.ModelAdmin):
-    list_display = ("rang", "libelle", "corps", "equivalence_far", "modele_3d")
-    list_display_links = ("libelle",)
-    list_editable = ("modele_3d",)
-    list_filter = ("corps",)
-    search_fields = ("code", "libelle")
-
-
-@admin.register(models.Fonction)
-class FonctionAdmin(admin.ModelAdmin):
-    list_display = ("libelle", "code", "est_chef", "ordre")
-
-
-@admin.register(models.TypeMission)
-class TypeMissionAdmin(admin.ModelAdmin):
-    list_display = ("libelle", "base_legale", "base_a_confirmer", "actif")
-    list_filter = ("actif", "base_a_confirmer")
-    search_fields = ("code", "libelle")
-
-
-@admin.register(models.TypeVehicule)
-class TypeVehiculeAdmin(admin.ModelAdmin):
-    list_display = ("libelle", "code", "modele_3d")
-    list_editable = ("modele_3d",)
-
-
-@admin.register(models.ArticleMateriel)
-class ArticleMaterielAdmin(admin.ModelAdmin):
-    list_display = ("designation", "categorie", "stock_total", "actif")
-    list_editable = ("stock_total",)
-    list_filter = ("actif", "categorie")
-    search_fields = ("designation",)
 
 
 @admin.register(models.Agent)
@@ -180,15 +109,6 @@ class CompteRenduAdmin(LectureSeule, admin.ModelAdmin):
     list_select_related = ("mission",)
     search_fields = ("mission__reference",)
     inlines = (IncidentInline,)
-
-
-@admin.register(models.Document)
-class DocumentAdmin(LectureSeule, admin.ModelAdmin):
-    # Le fichier n'a pas d'URL : son téléchargement journalisé viendra avec l'API.
-    list_display = ("nom_original", "mission", "nature", "type_mime", "taille", "depose_le")
-    list_filter = ("nature", "type_mime")
-    list_select_related = ("mission",)
-    exclude = ("fichier",)
 
 
 @admin.register(models.EvenementMission)

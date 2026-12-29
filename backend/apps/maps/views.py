@@ -6,8 +6,8 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 from apps.accounts.permissions import IsAdminOrReadOnly, est_admin
+from apps.territoire.models import Commune, Province, Region
 from common.exports import exporter
-from apps.missions.models import Commune, Province, Region
 
 from . import echanges, services
 from .models import PointInteret

@@ -1,7 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from apps.missions.services import importer_territoire
-from apps.missions.services.territoire import importer_contours
+from apps.territoire.services import importer_contours, importer_territoire
 
 
 class Command(BaseCommand):

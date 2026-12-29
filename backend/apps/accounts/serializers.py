@@ -1,8 +1,9 @@
-from rest_framework import serializers
 from django.contrib.auth.models import User
-from .models import Profile
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
+from rest_framework import serializers
+
+from .models import Profile
 
 
 class ProfileSerializer(serializers.ModelSerializer):

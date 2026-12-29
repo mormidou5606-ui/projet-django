@@ -1,6 +1,6 @@
 """Modèle de données du module missions."""
 
-from .execution import CompteRendu, Document, EvenementMission, Incident, Transition
+from .execution import CompteRendu, EvenementMission, Incident, Transition
 from .mission import (
     AffectationAgent,
     AffectationVehicule,
@@ -10,16 +10,6 @@ from .mission import (
     ConsultationMinistre,
     Mission,
 )
-from .referentiels import (
-    ArticleMateriel,
-    Commune,
-    Fonction,
-    Grade,
-    Province,
-    Region,
-    TypeMission,
-    TypeVehicule,
-)
 from .ressources import Agent, Habilitation, Vehicule
 
 __all__ = [
@@ -27,23 +17,14 @@ __all__ = [
     "AffectationVehicule",
     "Agent",
     "AllocationMateriel",
-    "ArticleMateriel",
     "BesoinMateriel",
     "BesoinVehicule",
-    "Commune",
     "CompteRendu",
     "ConsultationMinistre",
-    "Document",
     "EvenementMission",
-    "Fonction",
-    "Grade",
     "Habilitation",
     "Incident",
     "Mission",
-    "Province",
-    "Region",
     "Transition",
-    "TypeMission",
-    "TypeVehicule",
     "Vehicule",
 ]

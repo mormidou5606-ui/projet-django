@@ -12,11 +12,14 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils import timezone
 
-from apps.missions.models import Agent, Commune, Fonction, Grade, Mission, TypeMission
-from apps.missions.models.execution import NatureDocument
+from apps.documents import services as documents
+from apps.documents.models import NatureDocument
+from apps.missions.models import Agent, Mission
+from apps.referentiels.models import Fonction, Grade, TypeMission
 from apps.teams.models import RescueTeam
+from apps.territoire.models import Commune
 
-from . import affectations, cycle, documents, missions
+from . import affectations, cycle, missions
 from .droits import Droits
 
 # (nom, latitude, longitude) : positions fictives, dans Agadir.

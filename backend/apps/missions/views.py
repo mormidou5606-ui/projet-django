@@ -13,22 +13,17 @@ from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
-from common.exports import exporter
+from apps.documents import services as documents
 from apps.maps.models import GENERIQUES
+from apps.referentiels.models import ArticleMateriel, Fonction, Grade, TypeMission
 from apps.teams.models import RescueTeam
+from common.exports import exporter
 
 from . import serializers as s
-from .models import (
-    AffectationAgent,
-    ArticleMateriel,
-    Fonction,
-    Grade,
-    Mission,
-    TypeMission,
-)
+from .models import AffectationAgent, Mission
 from .models.execution import EvenementMission, Transition
 from .models.mission import Delegataire, Fondement
-from .services import affectations, comptes_rendus, cycle, documents
+from .services import affectations, comptes_rendus, cycle
 from .services import missions as service
 from .services.droits import Droits
 

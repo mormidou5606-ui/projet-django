@@ -4,7 +4,6 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from common.exceptions import Conflit
 from apps.missions.models import CompteRendu, Incident
 from apps.missions.models.execution import (
     MOTIF_MINIMUM,
@@ -13,6 +12,7 @@ from apps.missions.models.execution import (
     TypeEvenement,
 )
 from apps.missions.models.mission import StatutMission
+from common.exceptions import Conflit
 
 from .commun import evenement, exiger_ouverte, verifier_version, verrouiller
 

@@ -2,8 +2,8 @@
 
 from django.db import transaction
 
+from apps.territoire.models import Province, Region
 from common.modeles import cle_nom, cle_province
-from apps.missions.models import Province, Region
 
 from .models import Niveau, RescueTeam
 

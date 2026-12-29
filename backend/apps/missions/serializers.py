@@ -7,33 +7,16 @@ from django.db import models
 from django.utils import timezone
 from rest_framework import serializers
 
+from apps.documents.models import Document, NatureDocument
+from apps.maps.models import ElementCarte, ModeleElement
+from apps.referentiels.models import ArticleMateriel, Fonction, Grade, TypeMission, TypeVehicule
+from apps.teams.models import RescueTeam
+from apps.territoire.models import Commune
 from common.geo import LocatedSerializer, locate
 from common.modeles import cle_nom
-from apps.maps.models import ElementCarte, ModeleElement
-from apps.teams.models import RescueTeam
 
-from .models import (
-    Agent,
-    ArticleMateriel,
-    Commune,
-    CompteRendu,
-    ConsultationMinistre,
-    Document,
-    Fonction,
-    Grade,
-    Incident,
-    Mission,
-    TypeMission,
-    TypeVehicule,
-    Vehicule,
-)
-from .models.execution import (
-    ActionMission,
-    NatureDocument,
-    NiveauIncident,
-    Objectifs,
-    StatutCompteRendu,
-)
+from .models import Agent, CompteRendu, ConsultationMinistre, Incident, Mission, Vehicule
+from .models.execution import ActionMission, NiveauIncident, Objectifs, StatutCompteRendu
 from .models.mission import Confidentialite, Delegataire, EtatMateriel, Fondement, Priorite
 from .models.mission import StatutMission as S
 from .services import cycle

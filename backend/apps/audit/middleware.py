@@ -1,34 +1,8 @@
-from .connexion import (
-    LIMITES,
-    ConnexionSerializer,
-    DeconnexionSerializer,
-    RenouvellementSerializer,
-    adresse_ip,
-)
+"""Journalise les écritures, les refus et les lectures sensibles de l'API."""
+
+from common.requetes import adresse_ip
+
 from .models import AuditEntry
-from rest_framework.throttling import ScopedRateThrottle
-from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
-    TokenRefreshView,
-    TokenBlacklistView,
-)
-
-
-class Login(TokenObtainPairView):
-    serializer_class = ConnexionSerializer
-    throttle_classes = LIMITES
-
-
-class Refresh(TokenRefreshView):
-    serializer_class = RenouvellementSerializer
-    throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "refresh"
-
-
-class Logout(TokenBlacklistView):
-    serializer_class = DeconnexionSerializer
-    throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "refresh"
 
 
 class AuditMiddleware:

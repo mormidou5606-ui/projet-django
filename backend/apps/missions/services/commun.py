@@ -2,9 +2,9 @@
 
 from rest_framework.exceptions import NotFound
 
-from common.exceptions import Conflit
 from apps.missions.models import EvenementMission, Mission
 from apps.missions.models.mission import StatutMission
+from common.exceptions import Conflit
 
 FERMES = {StatutMission.TERMINEE, StatutMission.ANNULEE}
 ACTIFS = set(StatutMission.values) - FERMES

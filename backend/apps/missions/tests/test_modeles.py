@@ -10,10 +10,13 @@ from django.db.models import ProtectedError
 from django.test import TestCase
 from django.utils import timezone
 
-from apps.accounts.models import AuditEntry
-from common.modeles import AjoutSeulErreur
+from apps.audit.models import AuditEntry
+from apps.documents.models import Document
 from apps.missions import models as m
+from apps.referentiels.models import ArticleMateriel, Fonction, Grade, TypeVehicule
 from apps.teams.models import RescueTeam
+from apps.territoire.models import Commune
+from common.modeles import AjoutSeulErreur
 
 from .donnees import creer_base, creer_mission
 
@@ -107,27 +110,27 @@ class ReferentielTests(ModeleTestCase):
         d = self.d
         self.refuse(
             "commune_province_nom_uk",
-            m.Commune.objects.create,
+            Commune.objects.create,
             nom=d.commune.nom,
             province=d.province,
         )
         self.refuse(
             "fonction_chef_unique_uk",
-            m.Fonction.objects.create,
+            Fonction.objects.create,
             code="c2",
             libelle="Second chef",
             est_chef=True,
         )
-        m.Fonction.objects.create(code="autre", libelle="Autre membre")
+        Fonction.objects.create(code="autre", libelle="Autre membre")
 
     def test_grade(self):
-        creer = m.Grade.objects.create
+        creer = Grade.objects.create
         self.refuse("grade_corps_ck", creer, code="a", libelle="a", corps="autre", rang=5)
         self.refuse("grade_rang_ck", creer, code="a", libelle="a", corps="assistant", rang=0)
 
     def test_stock_negatif_refuse(self):
         self.refuse(
-            "stock", m.ArticleMateriel.objects.create, designation="a", categorie="b", stock_total=-1
+            "stock", ArticleMateriel.objects.create, designation="a", categorie="b", stock_total=-1
         )
 
 
@@ -142,7 +145,7 @@ class RessourceTests(ModeleTestCase):
             m.Vehicule.objects.create,
             immatriculation="FICTIF",
             structure=d.structure,
-            type=m.TypeVehicule.objects.create(code="t", libelle="t"),
+            type=TypeVehicule.objects.create(code="t", libelle="t"),
             etat="autre",
         )
 
@@ -202,8 +205,8 @@ class AffectationTests(ModeleTestCase):
 
     def test_besoins_et_allocations(self):
         d, mission = self.d, self.mission()
-        article = m.ArticleMateriel.objects.create(designation="Article fictif", categorie="Test")
-        type_vehicule = m.TypeVehicule.objects.create(code="t", libelle="t")
+        article = ArticleMateriel.objects.create(designation="Article fictif", categorie="Test")
+        type_vehicule = TypeVehicule.objects.create(code="t", libelle="t")
         for quantite in (0, 51):
             self.refuse(
                 "besoin_vehicule_quantite_ck",
@@ -277,7 +280,7 @@ class ExecutionTests(ModeleTestCase):
         cr = m.CompteRendu.objects.create(mission=mission)
 
         def creer(**champs):
-            return m.Document.objects.create(
+            return Document.objects.create(
                 **{
                     "mission": mission,
                     "nature": "piece_mission",
@@ -303,7 +306,7 @@ class ExecutionTests(ModeleTestCase):
         creer()
 
     def test_nom_de_fichier_genere(self):
-        from apps.missions.models.execution import chemin_document
+        from apps.documents.models import chemin_document
 
         self.assertRegex(chemin_document(None, "../Nom Secret.PDF"), r"^missions/[0-9a-f]{32}\.pdf$")
 
@@ -379,7 +382,7 @@ class AdminTests(ModeleTestCase):
         self.client.force_login(admin)
         mission = self.mission(position=Point(-7.5, 31.5, srid=4326))
         for modele in admin_site._registry:
-            if modele._meta.app_label not in ("missions", "teams", "accounts"):
+            if not modele.__module__.startswith("apps."):
                 continue
             url = f"/admin/{modele._meta.app_label}/{modele._meta.model_name}/"
             with self.subTest(url):

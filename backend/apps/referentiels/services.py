@@ -2,7 +2,7 @@
 
 from django.db import transaction
 
-from apps.missions.models import ArticleMateriel, Fonction, Grade, TypeMission, TypeVehicule
+from .models import ArticleMateriel, Fonction, Grade, TypeMission, TypeVehicule
 
 ART_2 = "Dahir 1.17.71, art. 2"
 # Missions citées par le Dahir (Bulletin officiel n° 6686, texte arabe) : art. 2 et 24.

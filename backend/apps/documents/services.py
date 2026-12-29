@@ -6,12 +6,12 @@ from pathlib import PurePath
 from django.db import transaction
 from rest_framework.exceptions import NotFound, ValidationError
 
+from apps.missions.models.execution import TypeEvenement
+from apps.missions.services.commun import evenement, exiger_ouverte, verrouiller
+from apps.missions.services.comptes_rendus import modifiable, verrouiller_compte_rendu
 from common.exceptions import Conflit
-from apps.missions.models import Document
-from apps.missions.models.execution import TAILLE_MAX, NatureDocument, TypeEvenement, TypeMime
 
-from .commun import evenement, exiger_ouverte, verrouiller
-from .comptes_rendus import modifiable, verrouiller_compte_rendu
+from .models import TAILLE_MAX, Document, NatureDocument, TypeMime
 
 PIECES_MAX = 10
 # Type déduit du contenu : le nom et le type annoncés par le navigateur ne font pas foi.

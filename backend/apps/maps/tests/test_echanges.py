@@ -11,7 +11,7 @@ from django.test import override_settings
 from openpyxl import Workbook, load_workbook
 from rest_framework.test import APITestCase
 
-from apps.accounts.models import AuditEntry
+from apps.audit.models import AuditEntry
 from apps.maps.models import PointInteret
 
 from .test_services import carre, creer_poi, creer_territoire

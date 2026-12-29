@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import include, path, re_path
-from apps.accounts.audit import Login, Refresh, Logout
+from apps.accounts.views import Login, Logout, Refresh
 from apps.accounts.connexion import limiter_connexion_admin
 
 urlpatterns = [

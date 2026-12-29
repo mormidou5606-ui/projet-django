@@ -60,7 +60,7 @@ class Mission(models.Model):
     annee = models.PositiveSmallIntegerField("année")
     numero = models.PositiveIntegerField("numéro")
     intitule = models.CharField("intitulé", max_length=150)
-    type = models.ForeignKey("missions.TypeMission", models.PROTECT, related_name="missions")
+    type = models.ForeignKey("referentiels.TypeMission", models.PROTECT, related_name="missions")
     objectif = models.CharField(max_length=600)
     priorite = models.CharField(
         "priorité", max_length=10, choices=Priorite, default=Priorite.NORMALE
@@ -76,7 +76,7 @@ class Mission(models.Model):
     delegataire = models.CharField(
         "délégataire", max_length=20, choices=Delegataire, null=True, blank=True
     )
-    commune = models.ForeignKey("missions.Commune", models.PROTECT, related_name="missions")
+    commune = models.ForeignKey("territoire.Commune", models.PROTECT, related_name="missions")
     lieu = models.CharField(max_length=150)
     position = models.PointField(srid=4326, null=True, blank=True)
     zone = models.PolygonField("zone d'intervention", srid=4326, null=True, blank=True)
@@ -217,7 +217,7 @@ class ConsultationMinistre(models.Model):
 
 class BesoinVehicule(models.Model):
     mission = models.ForeignKey(Mission, models.CASCADE, related_name="besoins_vehicules")
-    type = models.ForeignKey("missions.TypeVehicule", models.PROTECT, related_name="+")
+    type = models.ForeignKey("referentiels.TypeVehicule", models.PROTECT, related_name="+")
     quantite = models.PositiveSmallIntegerField("quantité")
 
     class Meta:
@@ -233,7 +233,7 @@ class BesoinVehicule(models.Model):
 
 class BesoinMateriel(models.Model):
     mission = models.ForeignKey(Mission, models.CASCADE, related_name="besoins_materiels")
-    article = models.ForeignKey("missions.ArticleMateriel", models.PROTECT, related_name="+")
+    article = models.ForeignKey("referentiels.ArticleMateriel", models.PROTECT, related_name="+")
 
     class Meta:
         verbose_name = "besoin en matériel"
@@ -258,7 +258,7 @@ class Affectation(models.Model):
 class AffectationAgent(Affectation):
     mission = models.ForeignKey(Mission, models.CASCADE, related_name="affectations_agents")
     agent = models.ForeignKey("missions.Agent", models.PROTECT, related_name="affectations")
-    fonction = models.ForeignKey("missions.Fonction", models.PROTECT, related_name="affectations")
+    fonction = models.ForeignKey("referentiels.Fonction", models.PROTECT, related_name="affectations")
     est_chef = models.BooleanField(default=False, editable=False)
 
     class Meta:
@@ -300,7 +300,7 @@ class EtatMateriel(models.TextChoices):
 class AllocationMateriel(Affectation):
     mission = models.ForeignKey(Mission, models.CASCADE, related_name="allocations_materiel")
     article = models.ForeignKey(
-        "missions.ArticleMateriel", models.PROTECT, related_name="allocations"
+        "referentiels.ArticleMateriel", models.PROTECT, related_name="allocations"
     )
     quantite_prevue = models.PositiveIntegerField("quantité prévue", default=0)
     quantite_affectee = models.PositiveIntegerField("quantité affectée", default=0)

@@ -7,11 +7,11 @@ from django.db.models import Max
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from common.exceptions import Conflit
 from apps.maps.models import ElementCarte
 from apps.missions.models import BesoinMateriel, BesoinVehicule, ConsultationMinistre, Mission
 from apps.missions.models.execution import TypeEvenement
 from apps.missions.models.mission import DUREE_MAX, Fondement, StatutMission
+from common.exceptions import Conflit
 
 from . import affectations
 from .commun import evenement, exiger_ouverte, toucher, verrouiller

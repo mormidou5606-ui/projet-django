@@ -1,6 +1,6 @@
 from django.contrib.auth.models import User
 from django.contrib.gis.db import models
-from django.db.models import F, Func, Q, Value
+from django.db.models import F, Q, Func, Value
 
 from common.modeles import choix_ck
 
@@ -60,8 +60,8 @@ class RescueTeam(models.Model):
     code = models.CharField(max_length=30, unique=True, null=True, blank=True)
     niveau = models.CharField(max_length=25, choices=Niveau, default=Niveau.UNITE)
     parent = models.ForeignKey('self', models.PROTECT, null=True, blank=True, related_name='enfants')
-    region = models.ForeignKey('missions.Region', models.PROTECT, null=True, blank=True, related_name='structures')
-    province = models.ForeignKey('missions.Province', models.PROTECT, null=True, blank=True, related_name='structures')
+    region = models.ForeignKey('territoire.Region', models.PROTECT, null=True, blank=True, related_name='structures')
+    province = models.ForeignKey('territoire.Province', models.PROTECT, null=True, blank=True, related_name='structures')
     responsable = models.ForeignKey('missions.Agent', models.SET_NULL, null=True, blank=True, related_name='structures_commandees')
     actif = models.BooleanField(default=True)
     # Calculée par PostgreSQL : latitude et longitude restent la seule source.

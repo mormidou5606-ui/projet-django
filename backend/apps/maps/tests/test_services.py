@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from apps.maps.models import PointInteret
 from apps.maps.services import definir_actif, modifier
-from apps.missions.models import Commune, Province, Region
+from apps.territoire.models import Commune, Province, Region
 
 
 def creer_poi(user=None, **champs):

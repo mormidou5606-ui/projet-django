@@ -10,10 +10,10 @@ from django.db import connection, transaction
 from django.utils.dateparse import parse_date
 from rest_framework import serializers
 
+from apps.territoire.models import Commune, Province, Region
 from common.exceptions import Conflit
 from common.modeles import cle_nom, cle_province
 from common.tableur import FichierIllisible, lire_csv, lire_xlsx
-from apps.missions.models import Commune, Province, Region
 
 from .models import CategoriePoi, PointInteret, StatutPoi
 from .services import modifier

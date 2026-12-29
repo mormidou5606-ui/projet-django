@@ -9,7 +9,7 @@ from django.core.cache import cache
 from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIClient, APITestCase
 
-from apps.accounts.models import AuditEntry
+from apps.audit.models import AuditEntry
 from apps.missions.models import Habilitation
 from apps.teams.models import RescueTeam
 

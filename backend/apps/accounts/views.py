@@ -1,11 +1,33 @@
+from django.contrib.auth.models import User
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
-from django.contrib.auth.models import User
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework_simplejwt.views import TokenBlacklistView, TokenObtainPairView, TokenRefreshView
+
 from apps.accounts.permissions import IsAdminOrReadOnly, est_admin
 from common.exceptions import Conflit
-from .serializers import UserSerializer, UserCreateSerializer
+
+from .connexion import LIMITES, ConnexionSerializer, DeconnexionSerializer, RenouvellementSerializer
+from .serializers import UserCreateSerializer, UserSerializer
+
+
+class Login(TokenObtainPairView):
+    serializer_class = ConnexionSerializer
+    throttle_classes = LIMITES
+
+
+class Refresh(TokenRefreshView):
+    serializer_class = RenouvellementSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "refresh"
+
+
+class Logout(TokenBlacklistView):
+    serializer_class = DeconnexionSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "refresh"
 
 
 class UserViewSet(viewsets.ModelViewSet):

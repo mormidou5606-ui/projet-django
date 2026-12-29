@@ -23,7 +23,7 @@ class Agent(models.Model):
     matricule = models.CharField(max_length=20, unique=True)
     nom = models.CharField(max_length=80)
     prenom = models.CharField("prénom", max_length=80)
-    grade = models.ForeignKey("missions.Grade", models.PROTECT, related_name="agents")
+    grade = models.ForeignKey("referentiels.Grade", models.PROTECT, related_name="agents")
     structure = models.ForeignKey("teams.RescueTeam", models.PROTECT, related_name="agents")
     position = models.CharField(
         max_length=15, choices=PositionStatutaire, default=PositionStatutaire.ACTIVITE
@@ -57,7 +57,7 @@ class EtatVehicule(models.TextChoices):
 
 class Vehicule(models.Model):
     immatriculation = models.CharField(max_length=20, unique=True)
-    type = models.ForeignKey("missions.TypeVehicule", models.PROTECT, related_name="vehicules")
+    type = models.ForeignKey("referentiels.TypeVehicule", models.PROTECT, related_name="vehicules")
     marque = models.CharField("marque et modèle", max_length=60, blank=True, default="")
     structure = models.ForeignKey("teams.RescueTeam", models.PROTECT, related_name="vehicules")
     etat = models.CharField(

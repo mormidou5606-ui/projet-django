@@ -4,17 +4,17 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from common.exceptions import Conflit
+from apps.documents.models import NatureDocument
 from apps.missions.models import CompteRendu, ConsultationMinistre, Transition
 from apps.missions.models.execution import (
     MOTIF_MINIMUM,
     ActionMission,
-    NatureDocument,
     StatutCompteRendu,
     TypeEvenement,
 )
 from apps.missions.models.mission import Fondement
 from apps.missions.models.mission import StatutMission as S
+from common.exceptions import Conflit
 
 from .commun import ACTIFS, evenement, toucher, verrouiller
 

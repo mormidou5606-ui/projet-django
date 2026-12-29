@@ -11,10 +11,12 @@ from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APITestCase
 
+from apps.maps.models import PointInteret
+from apps.missions.models import Mission
+from apps.referentiels.models import Grade
+from apps.territoire.models import Commune, Region
 from common.exceptions import custom_exception_handler
 from common.tableur import FichierIllisible, lire_csv, lire_xlsx, reponse_csv, reponse_xlsx
-from apps.maps.models import PointInteret
-from apps.missions.models import Commune, Grade, Mission, Region
 
 
 class ErreurTests(SimpleTestCase):

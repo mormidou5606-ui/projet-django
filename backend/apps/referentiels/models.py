@@ -1,50 +1,9 @@
-"""Référentiels : territoire, grades, fonctions, types, matériel (MLD § 2)."""
+"""Référentiels : grades, fonctions, types de mission et de véhicule, matériel (MLD § 2)."""
 
-from django.contrib.gis.db import models
+from django.db import models
 from django.db.models import Q
 
 from common.modeles import choix_ck
-
-
-class Region(models.Model):
-    code = models.CharField(max_length=10, unique=True)
-    nom = models.CharField(max_length=120)
-
-    class Meta:
-        ordering = ["code"]
-        verbose_name = "région"
-
-    def __str__(self):
-        return self.nom
-
-
-class Province(models.Model):
-    code = models.CharField(max_length=10, unique=True)
-    nom = models.CharField(max_length=120)
-    region = models.ForeignKey(Region, models.PROTECT, related_name="provinces")
-
-    class Meta:
-        ordering = ["nom"]
-        verbose_name = "province ou préfecture"
-        verbose_name_plural = "provinces et préfectures"
-
-    def __str__(self):
-        return self.nom
-
-
-class Commune(models.Model):
-    nom = models.CharField(max_length=120)
-    province = models.ForeignKey(Province, models.PROTECT, related_name="communes")
-    contour = models.MultiPolygonField(srid=4326, null=True, blank=True)
-
-    class Meta:
-        ordering = ["nom"]
-        constraints = [
-            models.UniqueConstraint(fields=["province", "nom"], name="commune_province_nom_uk")
-        ]
-
-    def __str__(self):
-        return self.nom
 
 
 class Corps(models.TextChoices):
@@ -95,6 +54,7 @@ class Grade(models.Model):
     )  # fmt: skip
 
     class Meta:
+        db_table = "missions_grade"
         ordering = ["rang"]
         constraints = [
             choix_ck("grade_corps_ck", "corps", Corps),
@@ -113,6 +73,7 @@ class Fonction(models.Model):
     ordre = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
+        db_table = "missions_fonction"
         ordering = ["ordre", "libelle"]
         constraints = [
             models.UniqueConstraint(
@@ -133,6 +94,7 @@ class TypeMission(models.Model):
     actif = models.BooleanField(default=True)
 
     class Meta:
+        db_table = "missions_typemission"
         ordering = ["libelle"]
         verbose_name = "type de mission"
         verbose_name_plural = "types de mission"
@@ -150,6 +112,7 @@ class TypeVehicule(models.Model):
     )  # fmt: skip
 
     class Meta:
+        db_table = "missions_typevehicule"
         ordering = ["libelle"]
         verbose_name = "type de véhicule"
         verbose_name_plural = "types de véhicule"
@@ -168,6 +131,7 @@ class ArticleMateriel(models.Model):
     actif = models.BooleanField(default=True)
 
     class Meta:
+        db_table = "missions_articlemateriel"
         ordering = ["designation"]
         verbose_name = "article de matériel"
         verbose_name_plural = "articles de matériel"

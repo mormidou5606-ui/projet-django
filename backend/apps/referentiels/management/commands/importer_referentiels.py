@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from apps.missions.services.referentiels import importer_referentiels
+from apps.referentiels.services import importer_referentiels
 
 
 class Command(BaseCommand):
