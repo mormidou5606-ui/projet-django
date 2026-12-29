@@ -3,8 +3,8 @@
 from django.conf import settings
 from django.contrib.auth.models import User
 
-from missions import models as m
-from teams.models import RescueTeam
+from apps.missions import models as m
+from apps.teams.models import RescueTeam
 
 if not settings.DATABASES["default"]["NAME"].startswith("e2e_"):
     raise SystemExit("Base refusée : ces données fictives sont réservées à une base e2e_.")

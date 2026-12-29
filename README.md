@@ -85,11 +85,12 @@ aux utilisateurs ayant le rôle `admin`. Les utilisateurs `user` peuvent consult
 
 ```text
 backend/
-  config/          # Paramètres Django, routes, pagination, contrôles géographiques
-  accounts/        # Utilisateurs, profils, rôles et journal d'audit
-  teams/           # Unités et équipes
-  missions/        # Missions : modèles, services, API et référentiels
-  maps/            # Points d'intérêt : modèle, services, API et administration
+  config/          # Paramètres Django et routes
+  common/          # Outils communs : erreurs, exports, pagination, contrôles géographiques
+  apps/accounts/   # Utilisateurs, profils, rôles et journal d'audit
+  apps/teams/      # Unités et équipes
+  apps/missions/   # Missions : modèles, services, API et référentiels
+  apps/maps/       # Points d'intérêt : modèle, services, API et administration
   scripts/         # Démonstration et scripts ponctuels
   .env.example     # Modèle de configuration
 

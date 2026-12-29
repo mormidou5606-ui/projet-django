@@ -2,8 +2,8 @@ from django.contrib import admin
 from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import include, path, re_path
-from accounts.audit import Login, Refresh, Logout
-from accounts.connexion import limiter_connexion_admin
+from apps.accounts.audit import Login, Refresh, Logout
+from apps.accounts.connexion import limiter_connexion_admin
 
 urlpatterns = [
     path("admin/login/", limiter_connexion_admin(admin.site.login)),
@@ -11,10 +11,10 @@ urlpatterns = [
     path("api/auth/token/", Login.as_view(), name="token_obtain_pair"),
     path("api/auth/token/refresh/", Refresh.as_view(), name="token_refresh"),
     path("api/auth/logout/", Logout.as_view()),
-    path("api/users/", include("accounts.urls")),
-    path("api/teams/", include("teams.urls")),
-    path("api/maps/", include("maps.urls")),
-    path("api/missions/", include("missions.urls")),
+    path("api/users/", include("apps.accounts.urls")),
+    path("api/teams/", include("apps.teams.urls")),
+    path("api/maps/", include("apps.maps.urls")),
+    path("api/missions/", include("apps.missions.urls")),
 ]
 
 if settings.DEBUG:

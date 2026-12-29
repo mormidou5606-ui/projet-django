@@ -31,7 +31,7 @@ def populate(password):
     django.setup()
     from django.contrib.auth.models import User
     from django.core.management import call_command
-    from teams.models import RescueTeam
+    from apps.teams.models import RescueTeam
 
     from django.conf import settings
 
