@@ -5,7 +5,7 @@ from pathlib import Path
 from shapely.geometry import shape, box, mapping
 
 root = Path(__file__).resolve().parents[1] / "frontend"
-out = root / "src/world/data"
+out = root / "src/features/cartographie/data"
 out.mkdir(parents=True, exist_ok=True)
 tmp = Path(tempfile.gettempdir())
 ne = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_"
@@ -128,7 +128,7 @@ for line in z.read("MA.txt").decode().splitlines():
             7,
         )
 # Representative points are for navigation, not the seats of government.
-for f in json.loads((root / "src/geo/data/provinces.json").read_bytes())["features"]:
+for f in json.loads((root / "src/features/cartographie/data/provinces.json").read_bytes())["features"]:
     name = f["properties"]["name"]
     names = re.split(r"(?=[\u0600-\u06ff])", name, maxsplit=1)
     fr = names[0].strip() or name

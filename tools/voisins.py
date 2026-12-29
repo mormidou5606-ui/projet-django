@@ -1,7 +1,7 @@
 """Voile de la carte : tout ce qui entoure le Maroc, sans détail.
 
 Lit les communes, les 12 régions et les pays (Natural Earth) déjà présents dans le frontend,
-et écrit frontend/src/world/data/voisins.geojson :
+et écrit frontend/src/features/cartographie/data/voisins.geojson :
 - `mer`     : zones emboîtées, dont les opacités s'ajoutent en dégradé depuis la côte ;
 - `terre`   : les pays voisins ;
 - `contour` : le tracé du Maroc ;
@@ -16,7 +16,7 @@ from shapely import make_valid, set_precision
 from shapely.geometry import MultiLineString, box, mapping, shape
 from shapely.ops import linemerge as line_merge, unary_union
 
-DATA = Path(__file__).parent.parent / "frontend/src/world/data"
+DATA = Path(__file__).parent.parent / "frontend/src/features/cartographie/data"
 CADRE = box(-45, 0, 30, 60)
 MONDE = box(-180, -85, 180, 85)
 
@@ -30,7 +30,7 @@ def union(entites):
 
 
 communes = union(lire(DATA / "communes.geojson"))
-regions = union(lire(DATA.parent.parent / "assets/morocco_regions.json"))
+regions = union(lire(DATA / "morocco_regions.json"))
 # La petite marge ferme les interstices entre les deux sources.
 maroc = unary_union([communes, regions]).buffer(0.01).buffer(-0.008).simplify(0.001)
 

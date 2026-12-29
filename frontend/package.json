@@ -3,9 +3,12 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "imports": {
+    "#*": "./src/*"
+  },
   "scripts": {
     "dev": "vite",
-    "test": "node --test src/geo/math.test.js src/world/model.test.js src/workspace.test.js src/national.test.js src/missions/services/missionsService.test.js src/missions/services/missionValidation.test.js src/apiErrors.test.js src/world/fa/faPoi.test.js src/world/googleTiles.test.js src/world/elements/echelle.test.js src/world/voisins.test.js src/world/unites/unites.test.js src/world/elements/palette.test.js",
+    "test": "node --test \"src/**/*.test.js\"",
     "test:e2e": "node e2e/run.mjs",
     "build": "vite build",
     "lint": "oxlint",

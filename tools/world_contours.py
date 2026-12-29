@@ -5,7 +5,7 @@ import numpy as np
 import contourpy
 
 src = Path(__file__).resolve().parents[1] / 'frontend/src'
-grid = np.fromfile(src / 'geo/data/atlas.bin', dtype='<i2').reshape(1792,1792)
+grid = np.fromfile(src / 'features/cartographie/data/atlas.bin', dtype='<i2').reshape(1792,1792)
 # Atlas cells are Web Mercator samples at zoom 7, starting at tile 57,50.
 generator = contourpy.contour_generator(z=grid)
 features = []
@@ -21,7 +21,7 @@ for level in range(250, int(grid.max()) + 1, 250):
     if paths:
         features.append(dict(type='Feature', properties=dict(m=level),
             geometry=dict(type='MultiLineString', coordinates=paths)))
-output = src / 'world/data/contours.geojson'
+output = src / 'features/cartographie/data/contours.geojson'
 output.write_text(json.dumps(dict(type='FeatureCollection', features=features),
                              separators=(',', ':')), encoding='utf8')
 print(len(features),output.stat().st_size)

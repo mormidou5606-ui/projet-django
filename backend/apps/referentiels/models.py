@@ -17,7 +17,7 @@ class Corps(models.TextChoices):
 
 
 class ModelePersonnel(models.TextChoices):
-    """Modèles 3D du personnel (frontend : world/elements/modeles.js).
+    """Modèles 3D du personnel (frontend : features/cartographie/utils/modeles.js).
 
     Les noms sont ceux des fichiers fournis, pas des grades des Forces Auxiliaires.
     """

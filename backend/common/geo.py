@@ -11,7 +11,7 @@ from shapely.prepared import prep
 
 @lru_cache(maxsize=1)
 def boundaries():
-    path = settings.BASE_DIR.parent / "frontend/src/assets/morocco_regions.json"
+    path = settings.BASE_DIR.parent / "frontend/src/features/cartographie/data/morocco_regions.json"
     return [
         (f["properties"]["shapeISO"], prep(shape(f["geometry"])))
         for f in json.loads(path.read_text(encoding="utf8"))["features"]

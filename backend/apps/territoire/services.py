@@ -10,8 +10,8 @@ from common.modeles import cle_nom
 
 from .models import Commune, Province, Region
 
-TERRITOIRE = settings.BASE_DIR.parent / "frontend/src/missions/data/territoire.json"
-CONTOURS = settings.BASE_DIR.parent / "frontend/src/world/data/communes.geojson"
+TERRITOIRE = settings.BASE_DIR.parent / "frontend/src/features/missions/data/territoire.json"
+CONTOURS = settings.BASE_DIR.parent / "frontend/src/features/cartographie/data/communes.geojson"
 # Orthographe des contours, puis celle du référentiel, quand elles diffèrent.
 ALIAS_COMMUNES = {"taroudannt": "taroudant"}
 
