@@ -12,8 +12,8 @@ urlpatterns = [
     path("api/auth/token/refresh/", Refresh.as_view(), name="token_refresh"),
     path("api/auth/logout/", Logout.as_view()),
     path("api/users/", include("apps.accounts.urls")),
-    path("api/teams/", include("apps.teams.urls")),
-    path("api/maps/", include("apps.maps.urls")),
+    path("api/teams/", include("apps.structures.urls")),
+    path("api/maps/", include("apps.cartographie.urls")),
     path("api/missions/", include("apps.missions.urls")),
 ]
 

@@ -9,9 +9,9 @@ from django.core.cache import cache
 from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIClient, APITestCase
 
+from apps.accounts.models import Habilitation
 from apps.audit.models import AuditEntry
-from apps.missions.models import Habilitation
-from apps.teams.models import RescueTeam
+from apps.structures.models import StructureFA
 
 JETON, RENOUVELER, SORTIR = "/api/auth/token/", "/api/auth/token/refresh/", "/api/auth/logout/"
 SECRET = "Fictif-Secret-2026"
@@ -180,7 +180,7 @@ class CompteTests(SecuriteTestCase):
         self.assertEqual(self.client.patch(url, {"first_name": "Prénom"}).status_code, 200)
 
     def test_suppression_d_un_element_utilise(self):
-        structure = RescueTeam.objects.create(name="Fictive")
+        structure = StructureFA.objects.create(name="Fictive")
         autre = User.objects.create_user("autre.fictif")
         Habilitation.objects.create(
             user=autre, role="lecteur", structure=structure, accorde_par=self.user
@@ -197,9 +197,9 @@ class HabilitationAdminTests(SecuriteTestCase):
         """`accorde_par` vient de la session, jamais du formulaire."""
         admin = User.objects.create_superuser("admin.fictif")
         self.client.force_login(admin)
-        structure = RescueTeam.objects.create(name="Unité fictive", latitude=30.4, longitude=-9.5)
+        structure = StructureFA.objects.create(name="Unité fictive", latitude=30.4, longitude=-9.5)
         r = self.client.post(
-            "/admin/missions/habilitation/add/",
+            "/admin/accounts/habilitation/add/",
             {
                 "user": self.user.pk,
                 "structure": structure.pk,

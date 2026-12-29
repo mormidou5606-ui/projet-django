@@ -10,21 +10,17 @@ from .mission import (
     ConsultationMinistre,
     Mission,
 )
-from .ressources import Agent, Habilitation, Vehicule
 
 __all__ = [
     "AffectationAgent",
     "AffectationVehicule",
-    "Agent",
     "AllocationMateriel",
     "BesoinMateriel",
     "BesoinVehicule",
     "CompteRendu",
     "ConsultationMinistre",
     "EvenementMission",
-    "Habilitation",
     "Incident",
     "Mission",
     "Transition",
-    "Vehicule",
 ]

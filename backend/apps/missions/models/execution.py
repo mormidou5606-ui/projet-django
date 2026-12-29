@@ -33,7 +33,7 @@ class Transition(AjoutSeul):
     motif = models.CharField(max_length=500, null=True, blank=True)
     acteur = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT, related_name="+")
     habilitation = models.ForeignKey(
-        "missions.Habilitation", models.PROTECT, null=True, blank=True, related_name="transitions"
+        "accounts.Habilitation", models.PROTECT, null=True, blank=True, related_name="transitions"
     )
     horodatage = models.DateTimeField(auto_now_add=True)
 

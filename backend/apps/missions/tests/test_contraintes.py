@@ -6,10 +6,11 @@ from django.db.models import QuerySet
 from django.utils import timezone
 
 from apps.audit.models import AuditEntry
+from apps.cartographie.models import ElementCarte, PointInteret
 from apps.documents.models import Document
-from apps.maps.models import ElementCarte, PointInteret
 from apps.missions import models as m
 from apps.referentiels.models import ArticleMateriel, TypeVehicule
+from apps.structures.models import Vehicule
 from apps.territoire.models import Commune
 
 from .test_modeles import ModeleTestCase
@@ -87,7 +88,7 @@ class ContraintesTests(ModeleTestCase):
         d, mission = self.d, self.mission()
         article = ArticleMateriel.objects.create(designation="Article fictif", categorie="Test")
         type_vehicule = TypeVehicule.objects.create(code="t", libelle="t")
-        vehicule = m.Vehicule.objects.create(
+        vehicule = Vehicule.objects.create(
             immatriculation="FICTIF-9", type=type_vehicule, structure=d.structure
         )
         self.modifier("article_stock_ck", article, stock_total=-1)

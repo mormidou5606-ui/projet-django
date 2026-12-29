@@ -31,7 +31,7 @@ def populate(password):
     django.setup()
     from django.contrib.auth.models import User
     from django.core.management import call_command
-    from apps.teams.models import RescueTeam
+    from apps.structures.models import StructureFA
 
     from django.conf import settings
 
@@ -41,7 +41,7 @@ def populate(password):
     ):
         raise RuntimeError("Base de démonstration requise")
     User.objects.create_superuser("jury", password=password)
-    RescueTeam.objects.create(name="Équipe de simulation", capacity=10)
+    StructureFA.objects.create(name="Équipe de simulation", capacity=10)
     call_command("seed_poi_demo")
     call_command("importer_territoire")
     call_command("importer_referentiels")

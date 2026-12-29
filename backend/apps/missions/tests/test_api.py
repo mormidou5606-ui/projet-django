@@ -14,12 +14,13 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
 
+from apps.accounts.models import Habilitation
 from apps.audit.models import AuditEntry
 from apps.documents.models import Document
 from apps.missions import models as m
 from apps.referentiels.models import ArticleMateriel, Grade, TypeMission, TypeVehicule
 from apps.referentiels.services import importer_referentiels
-from apps.teams.models import RescueTeam
+from apps.structures.models import Agent, StructureFA, Vehicule
 from apps.territoire.models import Commune, Province, Region
 
 URL = "/api/missions/"
@@ -40,7 +41,7 @@ def creer_monde(d):
     d.commune_b = Commune.objects.create(nom="Commune B", province=d.province_b)
 
     def structure(nom, type_, niveau, parent=None, **champs):
-        return RescueTeam.objects.create(
+        return StructureFA.objects.create(
             name=nom, type=type_, niveau=niveau, parent=parent, **champs
         )
 
@@ -74,18 +75,18 @@ def creer_monde(d):
         ("admin", d.ig),
     ):
         user = User.objects.create_user(f"{role}.test")
-        m.Habilitation.objects.create(user=user, role=role, structure=s, accorde_par=d.admin)
+        Habilitation.objects.create(user=user, role=role, structure=s, accorde_par=d.admin)
         d.comptes[role] = user
 
     d.grade = Grade.objects.get(code="mokhazni")
     d.agents = [
-        m.Agent.objects.create(
+        Agent.objects.create(
             matricule=f"FICTIF-{i}", nom=f"Nom{i}", prenom="Agent", grade=d.grade, structure=d.unite
         )
         for i in range(4)
     ]
     d.type_vehicule = TypeVehicule.objects.get(code="ambulance")
-    d.vehicule = m.Vehicule.objects.create(
+    d.vehicule = Vehicule.objects.create(
         immatriculation="FICTIF-V1", type=d.type_vehicule, structure=d.unite
     )
     d.article = ArticleMateriel.objects.get(designation="Radios portatives")
@@ -417,7 +418,7 @@ class CreationTests(ApiMissionTestCase):
 class PerimetreEcritureTests(ApiMissionTestCase):
     def test_structure_desactivee(self):
         self.comme("total")
-        RescueTeam.objects.filter(pk=self.unite.pk).update(actif=False)
+        StructureFA.objects.filter(pk=self.unite.pk).update(actif=False)
         self.assertIn("unit_id", self.creer(attendu=400)["errors"])
 
     def test_mission_confiee_hors_du_perimetre(self):
@@ -622,8 +623,8 @@ class AffectationTests(ApiMissionTestCase):
 
     def test_agent_hors_activite_ou_hors_perimetre(self):
         pk = self.creer()["id"]
-        m.Agent.objects.filter(pk=self.agents[0].pk).update(position="detachement")
-        m.Agent.objects.filter(pk=self.agents[1].pk).update(structure=self.ailleurs)
+        Agent.objects.filter(pk=self.agents[0].pk).update(position="detachement")
+        Agent.objects.filter(pk=self.agents[1].pk).update(structure=self.ailleurs)
         self.affecter(pk, (0, "Agent"), attendu=409)
         self.affecter(pk, (1, "Agent"), attendu=400)
 
@@ -666,16 +667,16 @@ class AffectationTests(ApiMissionTestCase):
 
     def test_vehicule_en_maintenance_et_unite_de_soutien(self):
         pk = self.creer()["id"]
-        v = m.Vehicule.objects.create(
+        v = Vehicule.objects.create(
             immatriculation="FICTIF-V2", type=self.type_vehicule, structure=self.soutien
         )
-        ailleurs = m.Vehicule.objects.create(
+        ailleurs = Vehicule.objects.create(
             immatriculation="FICTIF-V3", type=self.type_vehicule, structure=self.ailleurs
         )
         self.appel("post", f"{pk}/vehicules/", {"vehicle_ids": [ailleurs.pk]}, 400)
         self.appel("post", f"{pk}/vehicules/", {"vehicle_ids": [v.pk]})
         self.appel("delete", f"{pk}/vehicules/{v.pk}/")
-        m.Vehicule.objects.filter(pk=v.pk).update(etat="maintenance")
+        Vehicule.objects.filter(pk=v.pk).update(etat="maintenance")
         self.appel("post", f"{pk}/vehicules/", {"vehicle_ids": [v.pk]}, 409)
 
     def test_stock_de_materiel(self):
@@ -807,14 +808,14 @@ class DroitsTests(ApiMissionTestCase):
     def test_habilitation_expiree_ou_future(self):
         self.creer()
         hier, demain = (timezone.localdate() + timedelta(days=j) for j in (-1, 1))
-        droits = m.Habilitation.objects.filter(user=self.comptes["chef_unite"])
+        droits = Habilitation.objects.filter(user=self.comptes["chef_unite"])
         droits.update(date_debut=hier, date_fin=hier)
         self.assertEqual(self.appel("get")["count"], 0)
         droits.update(date_debut=demain, date_fin=None)
         self.assertEqual(self.appel("get")["count"], 0)
 
     def test_boucle_dans_la_hierarchie(self):
-        RescueTeam.objects.filter(pk=self.prov.pk).update(parent=self.unite)
+        StructureFA.objects.filter(pk=self.prov.pk).update(parent=self.unite)
         self.creer()
         self.assertEqual(self.appel("get")["count"], 1)
 
@@ -1043,7 +1044,7 @@ class ExportMissionsTests(ApiMissionTestCase):
     def test_droit_calcule_par_habilitation(self):
         """Un commandement ici et une lecture ailleurs n'autorisent pas l'export d'ailleurs."""
         user = self.comptes["cmd_provincial"]
-        m.Habilitation.objects.create(
+        Habilitation.objects.create(
             user=user, role="chef_unite", structure=self.autre_province(), accorde_par=self.admin
         )
         self.comme("cmd_provincial")
@@ -1052,7 +1053,7 @@ class ExportMissionsTests(ApiMissionTestCase):
         self.assertNotIn("Mission province B", contenu)
 
     def autre_province(self):
-        unite = RescueTeam.objects.create(name="Unité B", type="unite_intervention")
+        unite = StructureFA.objects.create(name="Unité B", type="unite_intervention")
         r = self.client.post(
             URL,
             corps(self, title="Mission province B", unit_id=unite.pk, province="ZZ.2", commune="Commune B"),

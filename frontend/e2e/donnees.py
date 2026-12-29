@@ -5,8 +5,9 @@ from django.contrib.auth.models import User
 
 from apps.referentiels.models import ArticleMateriel, Grade, TypeVehicule
 from apps.territoire.models import Province
-from apps.missions import models as m
-from apps.teams.models import RescueTeam
+from apps.accounts.models import Habilitation
+from apps.structures.models import Agent, Vehicule
+from apps.structures.models import StructureFA
 
 if not settings.DATABASES["default"]["NAME"].startswith("e2e_"):
     raise SystemExit("Base refusée : ces données fictives sont réservées à une base e2e_.")
@@ -16,7 +17,7 @@ province = Province.objects.get(code="09.541")
 
 
 def structure(nom, type_, niveau, parent=None, **champs):
-    return RescueTeam.objects.create(name=nom, type=type_, niveau=niveau, parent=parent, **champs)
+    return StructureFA.objects.create(name=nom, type=type_, niveau=niveau, parent=parent, **champs)
 
 
 regional = structure(
@@ -43,16 +44,16 @@ for nom, role, lieu in (
 ):
     user = User.objects.create_user(f"{nom}.e2e", password=MOT_DE_PASSE)
     if role:
-        m.Habilitation.objects.create(user=user, role=role, structure=lieu, accorde_par=admin)
+        Habilitation.objects.create(user=user, role=role, structure=lieu, accorde_par=admin)
 
 grade = Grade.objects.get(code="mokhazni")
 for i in range(4):
-    m.Agent.objects.create(
+    Agent.objects.create(
         matricule=f"FICTIF-{i}", nom=f"Nom{i}", prenom="Agent", grade=grade, structure=unite
     )
 ambulance = TypeVehicule.objects.get(code="ambulance")
-m.Vehicule.objects.create(immatriculation="FICTIF-V1", type=ambulance, structure=unite)
-m.Vehicule.objects.create(
+Vehicule.objects.create(immatriculation="FICTIF-V1", type=ambulance, structure=unite)
+Vehicule.objects.create(
     immatriculation="FICTIF-V2", type=ambulance, structure=unite, etat="maintenance"
 )
 ArticleMateriel.objects.filter(designation="Radios portatives").update(stock_total=10)

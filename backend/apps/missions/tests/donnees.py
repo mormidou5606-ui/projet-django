@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from apps.missions import models as m
 from apps.referentiels.models import Fonction, Grade, TypeMission
-from apps.teams.models import RescueTeam
+from apps.structures.models import Agent, StructureFA
 from apps.territoire.models import Commune, Province, Region
 
 
@@ -18,13 +18,13 @@ def creer_base():
     d.region = Region.objects.create(code="ZZ-01", nom="Région fictive")
     d.province = Province.objects.create(code="ZZ.001", nom="Province fictive", region=d.region)
     d.commune = Commune.objects.create(nom="Commune fictive", province=d.province)
-    d.structure = RescueTeam.objects.create(
+    d.structure = StructureFA.objects.create(
         name="Unité fictive", type="unite_intervention", latitude=31.5, longitude=-7.5
     )
     d.grade = Grade.objects.create(
         code="grade_fictif", libelle="Grade fictif", corps="inspecteur", rang=1
     )
-    d.agent = m.Agent.objects.create(
+    d.agent = Agent.objects.create(
         matricule="FICTIF-1", nom="Nom", prenom="Prénom", grade=d.grade, structure=d.structure
     )
     d.chef = Fonction.objects.create(code="chef", libelle="Chef de mission", est_chef=True)

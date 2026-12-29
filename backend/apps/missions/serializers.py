@@ -7,15 +7,15 @@ from django.db import models
 from django.utils import timezone
 from rest_framework import serializers
 
+from apps.cartographie.models import ElementCarte, ModeleElement
 from apps.documents.models import Document, NatureDocument
-from apps.maps.models import ElementCarte, ModeleElement
 from apps.referentiels.models import ArticleMateriel, Fonction, Grade, TypeMission, TypeVehicule
-from apps.teams.models import RescueTeam
+from apps.structures.models import Agent, StructureFA, Vehicule
 from apps.territoire.models import Commune
 from common.geo import LocatedSerializer, locate
 from common.modeles import cle_nom
 
-from .models import Agent, CompteRendu, ConsultationMinistre, Incident, Mission, Vehicule
+from .models import CompteRendu, ConsultationMinistre, Incident, Mission
 from .models.execution import ActionMission, NiveauIncident, Objectifs, StatutCompteRendu
 from .models.mission import Confidentialite, Delegataire, EtatMateriel, Fondement, Priorite
 from .models.mission import StatutMission as S
@@ -228,7 +228,7 @@ class MissionSerializer(LocatedSerializer):
     start_at = serializers.DateTimeField(source="debut_prevu")
     end_at = serializers.DateTimeField(source="fin_prevue")
     unit_id = serializers.PrimaryKeyRelatedField(
-        source="structure", queryset=RescueTeam.objects.all()
+        source="structure", queryset=StructureFA.objects.all()
     )
     unit = serializers.CharField(source="structure.name", read_only=True)
     chief = serializers.CharField(

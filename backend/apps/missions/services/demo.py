@@ -14,9 +14,9 @@ from django.utils import timezone
 
 from apps.documents import services as documents
 from apps.documents.models import NatureDocument
-from apps.missions.models import Agent, Mission
+from apps.missions.models import Mission
 from apps.referentiels.models import Fonction, Grade, TypeMission
-from apps.teams.models import RescueTeam
+from apps.structures.models import Agent, StructureFA
 from apps.territoire.models import Commune
 
 from . import affectations, cycle, missions
@@ -50,7 +50,7 @@ def creer_demo(user):
     chef = Fonction.objects.get(est_chef=True)
     grade = Grade.objects.first()
     unites = [
-        RescueTeam.objects.create(
+        StructureFA.objects.create(
             name=nom, type="unite_intervention", latitude=latitude, longitude=longitude, capacity=10
         )
         for nom, latitude, longitude in UNITES

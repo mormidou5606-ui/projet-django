@@ -84,7 +84,7 @@ class Mission(models.Model):
     fin_prevue = models.DateTimeField("fin prévue")
     debut_effectif = models.DateTimeField("début effectif", null=True, blank=True)
     structure = models.ForeignKey(
-        "teams.RescueTeam", models.PROTECT, related_name="missions", verbose_name="unité concernée"
+        "structures.StructureFA", models.PROTECT, related_name="missions", verbose_name="unité concernée"
     )
     chef_pressenti = models.CharField(max_length=100, blank=True, default="")
     # Vide : effectif non précisé, donc sans plafond d'affectation.
@@ -257,7 +257,7 @@ class Affectation(models.Model):
 
 class AffectationAgent(Affectation):
     mission = models.ForeignKey(Mission, models.CASCADE, related_name="affectations_agents")
-    agent = models.ForeignKey("missions.Agent", models.PROTECT, related_name="affectations")
+    agent = models.ForeignKey("structures.Agent", models.PROTECT, related_name="affectations")
     fonction = models.ForeignKey("referentiels.Fonction", models.PROTECT, related_name="affectations")
     est_chef = models.BooleanField(default=False, editable=False)
 
@@ -281,7 +281,7 @@ class AffectationAgent(Affectation):
 
 class AffectationVehicule(Affectation):
     mission = models.ForeignKey(Mission, models.CASCADE, related_name="affectations_vehicules")
-    vehicule = models.ForeignKey("missions.Vehicule", models.PROTECT, related_name="affectations")
+    vehicule = models.ForeignKey("structures.Vehicule", models.PROTECT, related_name="affectations")
 
     class Meta:
         verbose_name = "affectation de véhicule"

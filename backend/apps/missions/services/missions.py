@@ -7,7 +7,7 @@ from django.db.models import Max
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from apps.maps.models import ElementCarte
+from apps.cartographie.models import ElementCarte
 from apps.missions.models import BesoinMateriel, BesoinVehicule, ConsultationMinistre, Mission
 from apps.missions.models.execution import TypeEvenement
 from apps.missions.models.mission import DUREE_MAX, Fondement, StatutMission

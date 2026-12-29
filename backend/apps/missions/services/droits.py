@@ -4,11 +4,12 @@ from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
+from apps.accounts.models import Habilitation
+from apps.accounts.models import RoleApplicatif as Role
 from apps.accounts.permissions import est_admin
-from apps.missions.models import Habilitation, Mission
+from apps.missions.models import Mission
 from apps.missions.models.mission import Confidentialite, Fondement
-from apps.missions.models.ressources import RoleApplicatif as Role
-from apps.teams.models import RescueTeam
+from apps.structures.models import StructureFA
 
 # Actions décidées par l'échelon de validation (RG-19, RG-23).
 DECISIONS = {"valider", "refuser", "cloturer", "annuler", "regulariser", "revue"}
@@ -61,7 +62,7 @@ class Droits:
         )
         enfants = {}
         if self.habilitations:
-            for pk, parent in RescueTeam.objects.order_by().values_list("pk", "parent_id"):
+            for pk, parent in StructureFA.objects.order_by().values_list("pk", "parent_id"):
                 enfants.setdefault(parent, []).append(pk)
         for h in self.habilitations:
             h.perimetre, pile = set(), [h.structure_id]

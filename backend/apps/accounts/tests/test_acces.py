@@ -14,9 +14,9 @@ from django.urls import get_resolver, resolve
 from rest_framework.test import APITestCase
 
 from apps.audit.models import AuditEntry
+from apps.cartographie.models import PointInteret
+from apps.cartographie.services import modifier
 from apps.documents.models import Document
-from apps.maps.models import PointInteret
-from apps.maps.services import modifier
 from apps.missions import models as m
 from apps.missions.tests.test_api import corps, creer_monde, heure
 

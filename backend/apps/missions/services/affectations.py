@@ -4,18 +4,12 @@ from django.db import transaction
 from django.db.models import Q, Count, Sum
 from rest_framework.exceptions import NotFound, ValidationError
 
-from apps.missions.models import (
-    AffectationAgent,
-    AffectationVehicule,
-    Agent,
-    AllocationMateriel,
-    Vehicule,
-)
+from apps.missions.models import AffectationAgent, AffectationVehicule, AllocationMateriel
 from apps.missions.models.execution import TypeEvenement
 from apps.missions.models.mission import StatutMission
-from apps.missions.models.ressources import EtatVehicule, PositionStatutaire
 from apps.referentiels.models import ArticleMateriel, Fonction, TypeVehicule
 from apps.referentiels.services import FONCTION_ADJOINT
+from apps.structures.models import Agent, EtatVehicule, PositionStatutaire, Vehicule
 from common.exceptions import Conflit
 
 from .commun import evenement, exiger_ouverte, missions_concurrentes, toucher, verrouiller

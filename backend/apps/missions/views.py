@@ -13,10 +13,10 @@ from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
+from apps.cartographie.models import GENERIQUES
 from apps.documents import services as documents
-from apps.maps.models import GENERIQUES
 from apps.referentiels.models import ArticleMateriel, Fonction, Grade, TypeMission
-from apps.teams.models import RescueTeam
+from apps.structures.models import StructureFA
 from common.exports import exporter
 
 from . import serializers as s
@@ -201,7 +201,7 @@ class MissionViewSet(DroitsMixin, viewsets.GenericViewSet):
     def referentiels(self, request):
         """Listes du formulaire, et droits de l'utilisateur."""
         unites = self.droits.dans_perimetre(
-            RescueTeam.objects.filter(actif=True), "creer", champ="pk"
+            StructureFA.objects.filter(actif=True), "creer", champ="pk"
         )
         return Response(
             {

@@ -10,11 +10,12 @@ from django.db.models import ProtectedError
 from django.test import TestCase
 from django.utils import timezone
 
+from apps.accounts.models import Habilitation
 from apps.audit.models import AuditEntry
 from apps.documents.models import Document
 from apps.missions import models as m
 from apps.referentiels.models import ArticleMateriel, Fonction, Grade, TypeVehicule
-from apps.teams.models import RescueTeam
+from apps.structures.models import Agent, StructureFA, Vehicule
 from apps.territoire.models import Commune
 from common.modeles import AjoutSeulErreur
 
@@ -138,11 +139,11 @@ class RessourceTests(ModeleTestCase):
     def test_listes_fermees(self):
         d = self.d
         self.refuse(
-            "agent_position_ck", m.Agent.objects.filter(pk=d.agent.pk).update, position="autre"
+            "agent_position_ck", Agent.objects.filter(pk=d.agent.pk).update, position="autre"
         )
         self.refuse(
             "vehicule_etat_ck",
-            m.Vehicule.objects.create,
+            Vehicule.objects.create,
             immatriculation="FICTIF",
             structure=d.structure,
             type=TypeVehicule.objects.create(code="t", libelle="t"),
@@ -153,13 +154,13 @@ class RessourceTests(ModeleTestCase):
         d = self.d
         champs = {"nom": "N", "prenom": "P", "grade": d.grade, "structure": d.structure}
         compte = User.objects.create_user("compte.fictif")
-        m.Agent.objects.create(matricule="F-2", user=compte, **champs)
-        self.refuse("user_id", m.Agent.objects.create, matricule="F-3", user=compte, **champs)
-        m.Agent.objects.create(matricule="F-4", **champs)
+        Agent.objects.create(matricule="F-2", user=compte, **champs)
+        self.refuse("user_id", Agent.objects.create, matricule="F-3", user=compte, **champs)
+        Agent.objects.create(matricule="F-4", **champs)
 
     def test_suppression_du_compte_conserve_l_agent(self):
         compte = User.objects.create_user("compte.fictif")
-        m.Agent.objects.filter(pk=self.d.agent.pk).update(user=compte)
+        Agent.objects.filter(pk=self.d.agent.pk).update(user=compte)
         compte.delete()
         self.d.agent.refresh_from_db()
         self.assertIsNone(self.d.agent.user)
@@ -173,7 +174,7 @@ class RessourceTests(ModeleTestCase):
             "structure": d.structure,
             "accorde_par": d.auteur,
         }
-        creer = m.Habilitation.objects.create
+        creer = Habilitation.objects.create
         self.refuse("habilitation_role_ck", creer, **{**champs, "role": "autre"})
         self.refuse("habilitation_dates_ck", creer, **champs, date_fin=jour - timedelta(days=1))
         creer(**champs, date_fin=jour)
@@ -189,7 +190,7 @@ class AffectationTests(ModeleTestCase):
 
     def test_un_seul_chef_par_mission(self):
         d, mission = self.d, self.mission()
-        second = m.Agent.objects.create(
+        second = Agent.objects.create(
             matricule="F-2", nom="N", prenom="P", grade=d.grade, structure=d.structure
         )
         chef = self.affecter(mission, d.agent, d.chef)
@@ -339,7 +340,7 @@ class HistoriqueTests(ModeleTestCase):
                 ressource.delete()
         mission.delete()
         self.assertFalse(m.EvenementMission.objects.exists() or m.AffectationAgent.objects.exists())
-        self.assertTrue(m.Agent.objects.filter(pk=d.agent.pk).exists())
+        self.assertTrue(Agent.objects.filter(pk=d.agent.pk).exists())
 
 
 class StructureTests(ModeleTestCase):
@@ -353,25 +354,25 @@ class StructureTests(ModeleTestCase):
         structure.refresh_from_db()
         self.assertEqual(structure.position.x, -8)
         self.assertIsNone(
-            RescueTeam.objects.get(pk=RescueTeam.objects.create(name="Sans position").pk).position
+            StructureFA.objects.get(pk=StructureFA.objects.create(name="Sans position").pk).position
         )
 
     def test_recherche_spatiale(self):
         from django.contrib.gis.measure import D
 
-        proches = RescueTeam.objects.filter(
+        proches = StructureFA.objects.filter(
             position__dwithin=(Point(-7.5, 31.5, srid=4326), 0.1)
         )
         self.assertEqual(list(proches), [self.d.structure])
         self.assertFalse(
-            RescueTeam.objects.filter(
+            StructureFA.objects.filter(
                 position__distance_lte=(Point(-5, 34, srid=4326), D(km=50))
             ).exists()
         )
 
     def test_hierarchie(self):
         pk = self.d.structure.pk
-        modifier = RescueTeam.objects.filter(pk=pk).update
+        modifier = StructureFA.objects.filter(pk=pk).update
         self.refuse("structure_parent_ck", modifier, parent=pk)
         self.refuse("structure_niveau_ck", modifier, niveau="autre")
 

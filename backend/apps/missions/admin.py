@@ -12,40 +12,6 @@ from common.administration import LectureSeule
 from . import models
 
 
-@admin.register(models.Agent)
-class AgentAdmin(admin.ModelAdmin):
-    list_display = ("matricule", "nom", "prenom", "grade", "structure", "position", "actif")
-    list_filter = ("actif", "position", "grade__corps")
-    list_select_related = ("grade", "structure")
-    search_fields = ("matricule", "nom", "prenom")
-    autocomplete_fields = ("structure", "user")
-    readonly_fields = ("cree_le", "modifie_le")
-
-
-@admin.register(models.Vehicule)
-class VehiculeAdmin(admin.ModelAdmin):
-    list_display = ("immatriculation", "type", "structure", "etat", "actif")
-    list_filter = ("actif", "etat", "type")
-    list_select_related = ("type", "structure")
-    search_fields = ("immatriculation", "marque")
-    autocomplete_fields = ("structure", "conducteur")
-
-
-@admin.register(models.Habilitation)
-class HabilitationAdmin(admin.ModelAdmin):
-    list_display = ("user", "role", "structure", "date_debut", "date_fin", "accorde_par")
-    list_filter = ("role",)
-    list_select_related = ("user", "structure", "accorde_par")
-    search_fields = ("user__username", "structure__name")
-    autocomplete_fields = ("user", "structure")
-    readonly_fields = ("accorde_par", "accorde_le")
-
-    def save_model(self, request, obj, form, change):
-        if not change:
-            obj.accorde_par = request.user
-        super().save_model(request, obj, form, change)
-
-
 class ConsultationInline(LectureSeule, admin.StackedInline):
     model = models.ConsultationMinistre
 

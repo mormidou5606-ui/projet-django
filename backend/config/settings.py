@@ -81,10 +81,13 @@ INSTALLED_APPS = [
     "apps.audit",
     "apps.territoire",
     "apps.referentiels",
-    "apps.teams",
+    "apps.structures",
     "apps.missions",
     "apps.documents",
-    "apps.maps",
+    "apps.cartographie",
+    # Anciens noms de `structures` et `cartographie`, gardés pour leurs migrations.
+    "apps.historique.teams",
+    "apps.historique.maps",
 ]
 
 MIDDLEWARE = [
