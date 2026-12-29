@@ -94,3 +94,15 @@ export function milieu(points) {
   return { lng: rond((Math.min(...xs) + Math.max(...xs)) / 2), lat: rond((Math.min(...ys) + Math.max(...ys)) / 2) }
 }
 export const decaler = (points, dx, dy) => points.map(([x, y]) => [rond(x + dx), rond(y + dy)])
+
+// Contour fermé dès trois points ; avant, une simple ligne.
+export const contourZone = (points) =>
+  points.length < 2
+    ? { type: 'FeatureCollection', features: [] }
+    : { type: 'Feature', properties: {}, geometry: points.length < 3 ? { type: 'LineString', coordinates: points } : { type: 'Polygon', coordinates: [[...points, points[0]]] } }
+
+// Rang du dernier point cliqué encore présent : il a pu être placé entre deux autres.
+export const dernierClic = (zone, clics) => {
+  const p = clics.findLast((k) => zone.some((q) => q[0] === k[0] && q[1] === k[1]))
+  return p ? zone.findIndex((q) => q[0] === p[0] && q[1] === p[1]) : zone.length - 1
+}

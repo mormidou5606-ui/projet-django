@@ -55,3 +55,17 @@ export function elevation(grid, point) {
   if (!grid || x < 0 || x >= 1792 || y < 0 || y >= 1792) return null
   return grid[y * 1792 + x]
 }
+
+// Cercle de `km` kilomètres de rayon, en GeoJSON.
+export function circle({ lat, lng }, km, steps = 48) {
+  const dLat = km / 110.574,
+    dLng = km / (111.32 * Math.cos((lat * Math.PI) / 180))
+  const ring = Array.from({ length: steps + 1 }, (_, i) => {
+    const a = (i / steps) * 2 * Math.PI
+    return [lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)]
+  })
+  return { type: 'Polygon', coordinates: [ring] }
+}
+
+// Longueur d'un trajet { lat, lng }, en kilomètres.
+export const distanceKm = (points) => measure(points.map(({ lat, lng }) => [lat, lng]))
