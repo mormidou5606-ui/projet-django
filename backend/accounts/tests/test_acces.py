@@ -70,7 +70,6 @@ MATRICE = [
     ("get", "missions/referentiels/", None, TOUS),
     ("get", "missions/agents/", None, TOUS),
     ("get", "missions/vehicules/", None, TOUS),
-    ("get", "missions/sites/", None, COMMANDEMENTS),
     ("get", "missions/export/", None, COMMANDEMENTS),
     ("post", "missions/", "mission", SAISIE),
     ("get", "missions/{mission}/", None, LECTURE),

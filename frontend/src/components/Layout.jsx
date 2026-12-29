@@ -139,8 +139,8 @@ export default function Layout() {
         <NavLink to="/globe" className="topnav-brand">
           <img src="/logo_far_3d.png" width="44" height="44" alt="" />
           <span>
-            <strong>Forces Auxiliaires</strong>
-            <small>Prototype non officiel</small>
+            <strong>{t('brand.name')}</strong>
+            <small>{t('brand.mission')}</small>
           </span>
         </NavLink>
 

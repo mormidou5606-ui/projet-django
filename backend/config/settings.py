@@ -1,7 +1,7 @@
 """
 Django settings for config project.
 
-Application de gestion des catastrophes et des incendies.
+FA Mission : planification et suivi des missions.
 """
 
 import ctypes
@@ -128,7 +128,7 @@ if os.name == "nt":
 DATABASES = {
     "default": {
         "ENGINE": "django.contrib.gis.db.backends.postgis",
-        "NAME": os.environ.get("DB_NAME", "gestion_catastrophes"),
+        "NAME": os.environ.get("DB_NAME", "fa_mission"),
         "USER": os.environ.get("DB_USER", "postgres"),
         "PASSWORD": os.getenv("DB_PASSWORD", ""),
         "HOST": os.environ.get("DB_HOST", "localhost"),

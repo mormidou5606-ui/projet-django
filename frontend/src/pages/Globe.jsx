@@ -30,7 +30,7 @@ import names from '../assets/region_labels.json'
 import WorldMap from '../world/WorldMap'
 import { GOOGLE_KEY } from '../world/useGoogleBase'
 import { Seismic } from '../world/Insight'
-import { listMissions, missionPosition, MISSION_TYPES, STATUS_COLORS } from '../missions/services/missionsService'
+import { listMissions, missionMarker, MISSION_TYPES, STATUS_COLORS } from '../missions/services/missionsService'
 import { POINTS_OF_INTEREST } from '../world/data/publicPlaces'
 import { useDebouncedValue } from '../missions/hooks/useDebouncedValue'
 import { NO_FILTER, faCategory, filterFaPois } from '../world/fa/faPoi'
@@ -39,7 +39,7 @@ import PoiForm from '../world/fa/PoiForm'
 import { useFaPois } from '../world/fa/useFaPois'
 import FaPanel, { FaCard } from '../world/fa/FaPanel'
 import UniteCard, { StatusBadge } from '../world/unites/UniteCard'
-import { statutUnite, unitesResponsables } from '../world/unites/unites'
+import { liaisons, statutUnite, unitesResponsables } from '../world/unites/unites'
 import { useTeams } from '../world/unites/useTeams'
 import { pourCarte } from '../world/elements/modeles'
 import { ZOOM_MIN } from '../world/cadre'
@@ -387,7 +387,7 @@ export default function Globe() {
       missions
         .filter((m) => OUVERTES.includes(m.status) && (withSuspended || m.status !== 'suspendue'))
         .filter((m) => !types.length || types.includes(m.type))
-        .map((m) => ({ ...m, pos: missionPosition(m) || communes.get(m.province + normalize(m.commune)) || null })),
+        .map((m) => ({ ...m, pos: missionMarker(m) || communes.get(m.province + normalize(m.commune)) || null })),
     [missions, types, withSuspended, communes],
   )
   const listed = useMemo(() => {
@@ -403,7 +403,7 @@ export default function Globe() {
   const stats = {
     missions: engagees.length,
     units: new Set(engagees.map((m) => m.unit)).size,
-    staff: engagees.reduce((n, m) => n + (Number(m.staff) || 0), 0),
+    staff: engagees.reduce((n, m) => n + m.assigned, 0),
   }
   const activeTypes = [...new Set(missions.filter((m) => OUVERTES.includes(m.status)).map((m) => m.type))]
 
@@ -444,6 +444,8 @@ export default function Globe() {
       })),
     }
   }, [visible.zones, listed, chosen])
+  // Trait discontinu entre chaque unité et ses missions.
+  const liens = useMemo(() => liaisons(visible.missions ? unites : [], STATUS_COLORS, chosen, visible.elements), [visible.missions, visible.elements, unites, chosen])
 
   function visit(p, move = false) {
     select(p)
@@ -539,6 +541,7 @@ export default function Globe() {
     <div className={'earth gm' + (full ? ' eg-full' : '') + (tool ? ' gm-picking' : '')}>
       <WorldMap
         {...{ places, base, layers, fly, visit, pin, markers, zones, measure, onPick, onMarker }}
+        liaisons={liens}
         marges={marges}
         tilt={show3d}
         popup={
@@ -581,7 +584,7 @@ export default function Globe() {
             <dd>{stats.units}</dd>
           </div>
           <div>
-            <dt>Effectifs</dt>
+            <dt title="Agents affectés aux missions en cours ou suspendues">Effectifs</dt>
             <dd>{stats.staff}</dd>
           </div>
         </dl>
@@ -600,7 +603,7 @@ export default function Globe() {
                 </span>
                 <span className="gm-row">
                   <StatusBadge status={m.status} />
-                  <small>{m.staff} agents</small>
+                  {m.assigned > 0 && <small>{m.assigned} agent{m.assigned > 1 ? 's' : ''}</small>}
                 </span>
               </button>
               {focus === m.id && (

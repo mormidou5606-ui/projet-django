@@ -2,7 +2,7 @@
 Sauvegarde la base et les pièces jointes, puis supprime les jetons expirés.
   powershell -ExecutionPolicy Bypass -File tools\sauvegarde.ps1
   powershell -ExecutionPolicy Bypass -File tools\sauvegarde.ps1 -Planifier   # chaque jour à 2 h
-Restauration : pg_restore --clean --if-exists -U postgres -d gestion_catastrophes base.dump
+Restauration : pg_restore --clean --if-exists -U postgres -d fa_mission base.dump
 #>
 param(
     [string]$Dossier = (Join-Path $env:USERPROFILE 'Sauvegardes\ForcesAuxiliaires'),
@@ -22,7 +22,7 @@ if ($Planifier) {
 }
 
 $backend = Join-Path (Split-Path $PSScriptRoot) 'backend'
-$config = @{ DB_NAME = 'gestion_catastrophes'; DB_USER = 'postgres'; DB_HOST = 'localhost'; DB_PORT = '5432'; PG_BIN = 'C:\Program Files\PostgreSQL\18\bin' }
+$config = @{ DB_NAME = 'fa_mission'; DB_USER = 'postgres'; DB_HOST = 'localhost'; DB_PORT = '5432'; PG_BIN = 'C:\Program Files\PostgreSQL\18\bin' }
 foreach ($ligne in Get-Content (Join-Path $backend '.env') -Encoding UTF8) {
     if ($ligne -match '^\s*([A-Z_]+)\s*=\s*(.*?)\s*$' -and $Matches[2]) { $config[$Matches[1]] = $Matches[2] }
 }

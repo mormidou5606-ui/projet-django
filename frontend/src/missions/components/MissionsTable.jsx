@@ -123,7 +123,7 @@ export default function MissionsTable({ rows, typeLabel, sort, onSort, onView, o
                 <span title={r.unit}>{r.unit}</span>
                 <small>{r.location}</small>
               </td>
-              <td className="mt-num">{r.staff}</td>
+              <td className="mt-num">{r.staff ?? '—'}</td>
               <td title={r.end_date !== r.start_date ? `${formatDate(r.start_date)} → ${formatDate(r.end_date)}` : undefined}>
                 {formatDate(r.start_date)}
               </td>

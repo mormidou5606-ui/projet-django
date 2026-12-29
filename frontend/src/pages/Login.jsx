@@ -19,7 +19,7 @@ export default function Login() {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const { login } = useAuth()
   const w=useWords()
-  const { t, lang } = useLang()
+  const { t } = useLang()
   const navigate = useNavigate()
 
   const submit = async (e) => {
@@ -72,8 +72,8 @@ export default function Login() {
   style={{ objectFit: 'contain' }}
 />
           <span className="ma-country">{w('ROYAUME DU MAROC','المملكة المغربية','KINGDOM OF MOROCCO')}</span>
-          <h1>{w('Forces Auxiliaires','القوات المساعدة','Auxiliary Forces')}</h1>
-          <p>{w('Suivi civil des risques naturels et des incendies','الرصد المدني للمخاطر الطبيعية والحرائق','Civil monitoring of natural hazards and fires')}</p>
+          <h1>{t('brand.name')}</h1>
+          <p>{t('brand.mission')}</p>
           <div className="ma-ribbon">01 — 12 &nbsp; · &nbsp; {w('Régions du Maroc','جهات المغرب','Regions of Morocco')}</div>
         </div>
         {/* Panneau formulaire */}
@@ -87,7 +87,7 @@ export default function Login() {
               fontSize: 24, fontWeight: 700, color: 'var(--text-h, #f1f5f9)',
               fontFamily: "'Amiri', Georgia, serif", letterSpacing: '.3px', lineHeight: 1.3,
             }}>
-              {lang==='ar'?'تدبير الكوارث والحرائق':lang==='en'?'Disaster & fire management':'Gestion des catastrophes et incendies'}
+              {t('login.submit')}
             </div>
             <div style={{ width: 48, height: 3, borderRadius: 2, background: 'var(--accent-gold)', marginTop: 12 }} />
           </div>

@@ -5,15 +5,33 @@ from django.db import transaction
 from missions.models import ArticleMateriel, Fonction, Grade, TypeMission, TypeVehicule
 
 ART_2 = "Dahir 1.17.71, art. 2"
+# Missions citées par le Dahir (Bulletin officiel n° 6686, texte arabe) : art. 2 et 24.
+# Libellés français de travail. Ce découpage en liste est un choix de l'application.
 TYPES_MISSION = [
-    ("securisation_evenement", "Sécurisation d'événement", "Événement", ART_2),
-    ("surveillance_frontaliere", "Surveillance frontalière", "Frontalière", ART_2),
-    ("maintien_ordre", "Maintien de l'ordre public", "Ordre public", ART_2),
-    ("assistance_populations", "Assistance aux populations", "Assistance", ART_2),
-    ("escorte", "Escorte et convoi", "Escorte & convoi", ART_2),
-    ("protection_site", "Protection de site sensible", "Site sensible", "Dahir 1.17.71, art. 24"),
-    ("patrouille_rurale", "Patrouille rurale", "Patrouille rurale", "Dahir 1.17.71, art. 2 et 17"),
-    ("secours_catastrophe", "Secours en catastrophe naturelle", "Secours", ART_2),
+    (
+        "maintien_ordre",
+        "Contribution au maintien de l'ordre et de la sécurité publics",
+        "Ordre et sécurité publics",
+        ART_2,
+    ),
+    (
+        "assistance_populations",
+        "Aide et assistance aux populations (calamités, catastrophes naturelles)",
+        "Assistance",
+        ART_2,
+    ),
+    (
+        "protection_site",
+        "Protection et garde (administrations, établissements publics, locaux)",
+        "Protection et garde",
+        "Dahir 1.17.71, art. 24",
+    ),
+    (
+        "autre_mission",
+        "Autre mission confiée dans la limite des compétences",
+        "Autre mission",
+        "Dahir 1.17.71, art. 2 al. 2",
+    ),
 ]
 TYPES_VEHICULE = [
     ("tout_terrain", "Véhicule tout-terrain 4x4"),
@@ -53,8 +71,11 @@ GRADES = [
     ("mokhazni", "Mokhazni", "homme_de_rang", "Soldat de 2e classe"),
 ]
 # Modèle 3D de chaque grade, déduit de la table de l'art. 28 : les fichiers fournis portent les
-# noms des grades FAR. Aucun modèle pour les hommes de rang ; « Colonel Major » est hors de la table.
+# noms des grades FAR. Les hommes de rang ont l'agent en gilet ; « Colonel Major » est hors de la table.
 MODELES_FAR = {
+    "Caporal-chef": "agent",
+    "Caporal": "agent",
+    "Soldat de 2e classe": "agent",
     "Colonel": "colonel",
     "Lieutenant-colonel": "lieutenant_colonel",
     "Commandant": "commandant",
@@ -90,8 +111,6 @@ def importer_referentiels():
                 "libelle": libelle,
                 "libelle_court": court,
                 "base_legale": base,
-                "exige_site": code == "protection_site",
-                "base_a_confirmer": code == "surveillance_frontaliere",
             },
         )[1]
     for code, libelle in TYPES_VEHICULE:

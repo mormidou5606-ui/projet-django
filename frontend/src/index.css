@@ -798,20 +798,6 @@ input:focus, select:focus, textarea:focus {
 .header-language-switch { gap: 2px; }
 .header-language-button { min-width: 36px; min-height: 30px; }
 .header-clock { min-width: 138px; min-height: 40px; justify-content: center; }
-.header-weather {
-  min-height: 40px;
-  max-width: 360px;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.header-weather-place {
-  min-width: 0;
-  max-width: 180px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.header-weather-wind { flex-shrink: 0; }
 .header-date { min-height: 40px; white-space: nowrap; justify-content: center; }
 .header-user-chip {
   max-width: 160px;
@@ -1099,7 +1085,6 @@ input:focus, select:focus, textarea:focus {
     border-inline-start: 0;
   }
   .header-clock { padding-inline: 9px !important; font-size: 12px !important; }
-  .header-weather-place { max-width: 110px; }
   .header-user-chip { max-width: 110px !important; }
 }
 

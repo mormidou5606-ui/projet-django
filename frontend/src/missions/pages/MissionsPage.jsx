@@ -53,6 +53,8 @@ export default function MissionsPage() {
   const { refs, error: refsError, retry } = useReferentials()
   const rights = refs?.rights
   const types = useMemo(() => refs?.types || [], [refs])
+  // Un type retiré de la saisie reste un filtre tant qu'une mission le porte.
+  const typeChoices = useMemo(() => types.filter((o) => o.active || rows?.some((m) => m.type === o.value)), [types, rows])
   const typeLabel = useMemo(() => {
     const labels = new Map(types.map((o) => [o.value, o.short || o.label]))
     return (v) => labels.get(v) || v
@@ -191,7 +193,7 @@ export default function MissionsPage() {
             }}
             group={group}
             onGroup={changeGroup}
-            types={types}
+            types={typeChoices}
             units={units}
             counts={counts}
             active={active}

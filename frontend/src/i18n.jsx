@@ -9,7 +9,7 @@ const dict = {
     'group.evenements': 'Événements',
     'group.ressources': 'Ressources',
     'nav.dashboard': 'Tableau de bord',
-    'nav.globe': 'Monde 2D/3D', 'nav.carte': 'Cartographie',
+    'nav.globe': 'Cartographie', 'nav.carte': 'Cartographie',
     'nav.incendies': 'Incendies',
     'nav.catastrophes': 'Catastrophes',
     'nav.interventions': 'Interventions',
@@ -45,9 +45,9 @@ const dict = {
     'login.submit': 'Se connecter',
     'login.error': 'Identifiants invalides. Vérifiez votre nom d\'utilisateur et votre mot de passe.',
     'login.restricted': 'Accès réservé au personnel autorisé',
-    'brand.name': 'Forces Auxiliaires',
+    'brand.name': 'FA Mission',
     'brand.subtitle': 'Inspection Générale Zone Sud',
-    'brand.mission': 'Gestion des catastrophes & incendies — Maroc',
+    'brand.mission': 'Planification et suivi des missions',
     'brand.welcome': 'Bienvenue',
     'pages.alerts.subtitle': 'Alertes et avertissements diffusés aux unités des Forces Auxiliaires',
     'pages.users.subtitle': 'Comptes et rôles des agents de la plateforme',
@@ -60,7 +60,7 @@ const dict = {
     'group.evenements': 'الأحداث',
     'group.ressources': 'الموارد',
     'nav.dashboard': 'لوحة القيادة',
-    'nav.globe': 'العالم 2D/3D', 'nav.carte': 'الخريطة',
+    'nav.globe': 'الخريطة', 'nav.carte': 'الخريطة',
     'nav.incendies': 'الحرائق',
     'nav.catastrophes': 'الكوارث',
     'nav.interventions': 'التدخلات',
@@ -96,9 +96,9 @@ const dict = {
     'login.submit': 'تسجيل الدخول',
     'login.error': 'بيانات الدخول غير صحيحة. تحقق من اسم المستخدم وكلمة المرور.',
     'login.restricted': 'الوصول مقصور على الموظفين المصرح لهم',
-    'brand.name': 'القوات المساعدة',
+    'brand.name': 'FA Mission',
     'brand.subtitle': 'المفتشية العامة – المنطقة الجنوبية',
-    'brand.mission': 'تدبير الكوارث والحرائق — المغرب',
+    'brand.mission': 'تخطيط وتتبع المهام',
     'brand.welcome': 'مرحباً',
     'pages.alerts.subtitle': 'التنبيهات والتحذيرات الموجهة لوحدات القوات المساعدة',
     'pages.users.subtitle': 'حسابات وأدوار مستخدمي المنصة',
@@ -111,7 +111,7 @@ const dict = {
     'group.evenements': 'Events',
     'group.ressources': 'Resources',
     'nav.dashboard': 'Dashboard',
-    'nav.globe': 'World 2D/3D', 'nav.carte': 'Map',
+    'nav.globe': 'Map', 'nav.carte': 'Map',
     'nav.incendies': 'Fires',
     'nav.catastrophes': 'Disasters',
     'nav.interventions': 'Interventions',
@@ -147,9 +147,9 @@ const dict = {
     'login.submit': 'Sign in',
     'login.error': 'Invalid credentials. Check your username and password.',
     'login.restricted': 'Access restricted to authorized personnel',
-    'brand.name': 'Auxiliary Forces',
+    'brand.name': 'FA Mission',
     'brand.subtitle': 'Southern Region General Inspection',
-    'brand.mission': 'Disaster & fire management — Morocco',
+    'brand.mission': 'Mission planning and tracking',
     'brand.welcome': 'Welcome',
     'pages.alerts.subtitle': 'Alerts and warnings broadcast to Auxiliary Forces units',
     'pages.users.subtitle': 'Accounts and roles of platform agents',
@@ -381,9 +381,9 @@ const extra = {
   },
 }
 
-Object.assign(dict.fr,{'nav.center':'Supervision','nav.weather':'Centre météo','nav.reports':'Rapports','group.monitor':'Surveillance','group.civil':'Événements','group.admin':'Administration','group.insights':'Analyses'})
-Object.assign(dict.en,{'nav.center':'Monitoring','nav.weather':'Weather center','nav.reports':'Reports','group.monitor':'Monitoring','group.civil':'Events','group.admin':'Administration','group.insights':'Insights'})
-Object.assign(dict.ar,{'nav.center':'مركز الرصد','nav.weather':'مركز الطقس','nav.reports':'التقارير','group.monitor':'المراقبة','group.civil':'الأحداث','group.admin':'الإدارة','group.insights':'التحليل'})
+Object.assign(dict.fr,{'nav.center':'Supervision','nav.reports':'Rapports','group.monitor':'Surveillance','group.civil':'Événements','group.admin':'Administration','group.insights':'Analyses'})
+Object.assign(dict.en,{'nav.center':'Monitoring','nav.reports':'Reports','group.monitor':'Monitoring','group.civil':'Events','group.admin':'Administration','group.insights':'Insights'})
+Object.assign(dict.ar,{'nav.center':'مركز الرصد','nav.reports':'التقارير','group.monitor':'المراقبة','group.civil':'الأحداث','group.admin':'الإدارة','group.insights':'التحليل'})
 dict.fr['nav.settings']='Paramètres'
 dict.en['nav.settings']='Settings'
 dict.ar['nav.settings']='الإعدادات'

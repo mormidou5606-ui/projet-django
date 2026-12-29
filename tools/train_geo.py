@@ -40,17 +40,3 @@ def train(samples, path):
 
 
 train(samples, "frontend/src/geo/data/intents.json")
-train(
-    {
-        "compare": "comparaison|comparer|compare les villes|compare les deux villes|comparer les conditions|compare cities|compare weather|comparison|مقارنة|قارن بين المدينتين|قارن بين المدن",
-        "weather": "résume les prévisions|prévisions météo|tendances|météo locale|explique les conditions locales|local weather|summarize the forecast|trends|التوقعات|لخص توقعات الطقس|météo|bulletin météo|résumé des conditions|quel temps fait-il|weather report|weather summary|forecast|نشرة جوية|حالة الطقس|الطقس",
-        "wind": "vent|vitesse du vent|explique le vent|direction du vent|wind direction|wind speed|wind|سرعة الرياح|الرياح|اتجاه الرياح",
-        "rain": samples["rain"] + "|rain|pleut-il|pluie prévue",
-        "temp": samples["temp"] + "|température|température prévue|temperature|variation de température|explain temperature changes|تغير الحرارة",
-        "pressure": "pression|pression atmosphérique|pressure|air pressure|الضغط الجوي",
-        "cloud": "nuages|couverture nuageuse|clouds|cloud cover|الغيوم|السحب",
-        "humidity": "humidité|humidité relative|humidity|relative humidity|الرطوبة",
-        "anomaly": "anomalie|anomalies météo|unusual weather|anomalies|قيم شاذة|الظواهر غير المعتادة",
-    },
-    "frontend/src/weather/intents.json",
-)

@@ -14,7 +14,7 @@ from teams.models import RescueTeam
 DECISIONS = {"valider", "refuser", "cloturer", "annuler", "regulariser", "revue"}
 SAISIE = {"creer", "modifier", "rediger"}
 CONDUITE = SAISIE | {"affecter", "soumettre", "demarrer", "suspendre", "reprendre", "soumettre_cr"}
-# interne : personnel, pièces et compte rendu. sensible : autorisation, ministre et sites.
+# interne : personnel, pièces et compte rendu. sensible : autorisation et ministre.
 LECTURE = {"interne", "sensible"}
 # Un fichier exporté échappe au contrôle d'accès : réservé aux échelons de commandement.
 EXPORT = {"exporter"}

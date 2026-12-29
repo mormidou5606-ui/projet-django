@@ -8,6 +8,7 @@ for (const name of ['localStorage', 'sessionStorage']) Object.defineProperty(glo
 const { default: api } = await import('../../api.js')
 const { AxiosError } = await import('axios')
 const s = await import('./missionsService.js')
+const { EMPTY_MISSION } = await import('./missionValidation.js')
 const { can } = await import('./missionPermissions.js')
 
 let calls, routes
@@ -122,19 +123,29 @@ test('fiche : volet interne absent, mission introuvable, panne', async () => {
 test('création : conversion des champs, puis envoi des pièces', async () => {
   routes['post '] = [201, detail()]
   routes['post 1/documents/'] = [201, {}]
-  const form = { ...s.missionFromApi(detail()), staff: '12', vehicles: { ambulance: '2', citerne: '', minibus: '0' }, site_id: '', delegate: '', order_file: pdf('om.pdf'), attachments: [pdf('a.pdf')] }
+  const form = { ...s.missionFromApi(detail()), staff: '12', vehicles: { ambulance: '2', citerne: '', minibus: '0' }, delegate: '', order_file: pdf('om.pdf'), attachments: [pdf('a.pdf')] }
   const { mission, warning } = await s.createMission(form)
   assert.equal(mission.reference, 'FA-2027-001')
   assert.equal(warning, '')
   const sent = calls[0].data
   assert.equal(sent.start_at, iso('2027-01-10T08:00'))
-  assert.deepEqual([sent.staff, sent.unit_id, sent.site_id, sent.delegate, sent.latitude], [12, 5, null, null, null])
+  assert.deepEqual([sent.staff, sent.unit_id, sent.delegate, sent.latitude], [12, 5, null, null])
   assert.deepEqual(sent.vehicles, { ambulance: 2 })
   assert.ok(!('status' in sent) && !('order_file' in sent) && !('region' in sent))
   assert.deepEqual(calls.slice(1).map((c) => [c.data.get('nature'), c.data.get('fichier').name]), [
     ['ordre_mission', 'om.pdf'],
     ['piece_mission', 'a.pdf'],
   ])
+})
+
+test('formulaire simplifié : les données qu’il ne montre pas ne sont ni envoyées ni effacées', async () => {
+  const original = s.missionFromApi(detail({ region: 'MA-09' }))
+  const form = Object.fromEntries(Object.keys(EMPTY_MISSION).map((k) => [k, original[k] ?? EMPTY_MISSION[k]]))
+  assert.deepEqual(s.changedFields(original, form), [])
+  assert.deepEqual(s.changedFields(original, { ...form, title: 'Titre corrigé' }), ['title'])
+  routes['post '] = [201, detail()]
+  await s.createMission(form)
+  for (const hidden of ['priority', 'place', 'chief', 'staff', 'fondement_emploi', 'confidentialite', 'vehicles', 'equipment']) assert.ok(!(hidden in calls[0].data), hidden)
 })
 
 test('création : un envoi de fichier refusé ne masque pas la mission créée', async () => {
@@ -242,7 +253,7 @@ test('référentiels et véhicules', async () => {
   routes['get referentiels/'] = [
     200,
     {
-      types: [{ code: 'protection_site', libelle: 'Protection', libelle_court: 'Site', exige_site: true }],
+      types: [{ code: 'protection_site', libelle: 'Protection', libelle_court: 'Site' }],
       vehicle_types: [{ code: 'ambulance', libelle: 'Ambulance', modele: null, total: 2, disponibles: 1 }],
       grades: [{ code: 'ip_1', libelle: 'Inspecteur principal de 1re classe', corps: 'Inspecteurs principaux', modele: 'colonel' }],
       modeles_generiques: [],
@@ -255,7 +266,6 @@ test('référentiels et véhicules', async () => {
     },
   ]
   const refs = await s.loadReferentials()
-  assert.equal(refs.types[0].needsSite, true)
   assert.deepEqual([refs.vehicleTypes[0].disponibles, refs.grades[0].modele], [1, 'colonel'])
   assert.equal(refs.units[0].id, '5')
   assert.ok(can(refs.rights, 'create'))
@@ -270,4 +280,15 @@ test('éléments 3D : envoyés seulement s’ils changent', () => {
   assert.deepEqual(s.missionFromApi(detail()).elements, [])
   assert.deepEqual(s.changedFields(before, { ...before, elements: [{ ...element }] }), [])
   assert.deepEqual(s.changedFields(before, { ...before, elements: [{ ...element, orientation: 45 }] }), ['elements'])
+})
+
+test('repère de la mission : au centre de sa zone, sinon à sa position', () => {
+  const position = { latitude: 30, longitude: -9 }
+  const proche = (p, lng, lat) => assert.ok(Math.abs(p.lng - lng) < 1e-9 && Math.abs(p.lat - lat) < 1e-9, JSON.stringify(p))
+  proche(s.missionMarker({ ...position, zone: [] }), -9, 30)
+  proche(s.missionMarker({ ...position, zone: [[-9, 30], [-8, 30], [-8, 32], [-9, 32]] }), -8.5, 31)
+  assert.equal(s.missionMarker({ latitude: '', longitude: '', zone: [] }), null)
+  // Zone en U : le centre de gravité tombe dans le creux, le repère reste dans une branche.
+  const u = s.missionMarker({ ...position, zone: [[0, 0], [10, 0], [10, 10], [8, 10], [8, 1], [2, 1], [2, 10], [0, 10]] })
+  assert.ok(u.lng < 2 || u.lng > 8, JSON.stringify(u))
 })

@@ -1,55 +1,41 @@
 // Validation du formulaire « Nouvelle mission », étape par étape.
 // Fonctions pures : renvoient { champ: codeErreur }, traduits par la page.
 
-import { DEFAULT_BASIS } from './referentials.js'
-
+// Champs saisis dans le formulaire. Les autres données d'une mission (priorité, fondement,
+// confidentialité, effectif, logistique…) ne sont ni affichées ni envoyées : le serveur les conserve.
 export const EMPTY_MISSION = {
   title: '',
   type: '',
   objective: '',
-  priority: '',
   authority: '',
-  order_ref: '',
-  fondement_emploi: DEFAULT_BASIS,
-  authorization_ref: '',
-  delegate: '',
-  confidentialite: 'normal',
-  site_id: '',
   region: '',
   province: '',
   commune: '',
-  place: '',
+  unit_id: '',
   latitude: '',
   longitude: '',
-  start_at: '',
-  end_at: '',
-  unit_id: '',
-  chief: '',
-  staff: '',
   elements: [],
   zone: [],
-  vehicles: {},
-  equipment: [],
-  equipment_other: '',
+  start_at: '',
+  end_at: '',
+  order_ref: '',
   order_file: null,
   attachments: [],
   notes: '',
 }
 
 export const STEP_FIELDS = [
-  ['title', 'type', 'objective', 'priority', 'authority', 'order_ref', 'fondement_emploi', 'authorization_ref', 'delegate', 'confidentialite'],
-  ['region', 'province', 'commune', 'place', 'site_id', 'latitude', 'longitude', 'unit_id', 'chief', 'staff', 'elements', 'zone'],
-  ['start_at', 'end_at'],
-  ['vehicles', 'equipment', 'equipment_other'],
-  ['order_file', 'attachments', 'notes'],
+  ['title', 'type', 'objective', 'authority'],
+  ['region', 'province', 'commune', 'unit_id', 'latitude', 'longitude', 'elements', 'zone'],
+  ['start_at', 'end_at', 'order_ref', 'order_file', 'attachments', 'notes'],
 ]
 
 // Champs obligatoires dans tous les cas.
 const REQUIRED = [
-  ['title', 'type', 'objective', 'priority', 'authority', 'order_ref', 'fondement_emploi'],
-  ['region', 'province', 'commune', 'place', 'unit_id', 'chief', 'staff'],
+  ['title', 'type', 'objective', 'authority'],
+  ['region', 'province', 'commune', 'unit_id'],
+  ['start_at', 'end_at', 'order_ref'],
 ]
-export const GENERAL_INTERVENTION = 'intervention_generale'
 export const EMERGENCY = 'urgence_gouverneur'
 
 export const MAX_FILE_MB = 10
@@ -72,57 +58,30 @@ export function zoneCroisee(points) {
 
 const blank = (v) => !String(v ?? '').trim()
 
-// Un utilisateur sans accès au volet sensible ne voit pas
-// l'autorisation ni le site déjà enregistrés : ils ne lui sont pas redemandés.
-const concealed = (original, d, key) => original?.access?.sensitive === false && original[key] === d[key]
-
 // original : mission en cours de modification (le début déjà passé reste accepté s'il n'a pas changé).
-// siteRequired : le type de mission choisi exige un site protégé.
-export function validateStep(step, d, now = new Date(), original = null, siteRequired = false) {
+export function validateStep(step, d, now = new Date(), original = null) {
   const e = {}
   const need = (k) => {
     if (blank(d[k])) e[k] = 'required'
   }
+  REQUIRED[step].forEach(need)
   if (step === 0) {
-    REQUIRED[0].forEach(need)
-    if (d.fondement_emploi === GENERAL_INTERVENTION && !concealed(original, d, 'fondement_emploi')) {
-      need('authorization_ref')
-      need('delegate')
-    }
     if (!e.title && d.title.trim().length < 5) e.title = 'too_short'
     if (!e.objective && d.objective.trim().length < 10) e.objective = 'too_short'
   }
   if (step === 1) {
-    REQUIRED[1].forEach(need)
-    if (siteRequired && !concealed(original, d, 'type')) need('site_id')
-    if (blank(d.latitude) !== blank(d.longitude)) e.latitude = 'both_coordinates'
-    else if (!blank(d.latitude) && !(Math.abs(Number(d.latitude)) <= 90 && Math.abs(Number(d.longitude)) <= 180)) e.latitude = 'bad_coordinates'
     if (d.zone.length && d.zone.length < 3) e.zone = 'zone_incomplete'
     else if (zoneCroisee(d.zone)) e.zone = 'zone_crossed'
-    const n = Number(d.staff)
-    if (!e.staff && (!Number.isInteger(n) || n < 1 || n > 2000)) e.staff = 'staff_range'
-    if (!e.staff && n < (original?.personnel?.length || 0)) e.staff = 'staff_below_assigned'
   }
   if (step === 2) {
-    need('start_at')
-    need('end_at')
     const start = new Date(d.start_at),
       end = new Date(d.end_at)
     // Une urgence peut commencer immédiatement (art. 21 al. 2).
-    if (!e.start_at && start < now && d.start_at !== original?.start_at && d.fondement_emploi !== EMERGENCY) e.start_at = 'past'
+    if (!e.start_at && start < now && d.start_at !== original?.start_at && original?.fondement_emploi !== EMERGENCY) e.start_at = 'past'
     if (!e.start_at && !e.end_at) {
       if (end <= start) e.end_at = 'before_start'
       else if ((end - start) / 86400000 > MAX_DAYS) e.end_at = 'too_long'
     }
-  }
-  if (step === 3) {
-    const bad = Object.values(d.vehicles).some((q) => {
-      const n = Number(q)
-      return q !== '' && (!Number.isInteger(n) || n < 0 || n > 50)
-    })
-    if (bad) e.vehicles = 'vehicle_range'
-  }
-  if (step === 4) {
     if (!d.order_file) {
       if (!original) e.order_file = 'required'
     } else if (!FILE_TYPES.includes(d.order_file.type)) e.order_file = 'file_type'
@@ -136,8 +95,8 @@ export function validateStep(step, d, now = new Date(), original = null, siteReq
 }
 
 // Première étape invalide (ou -1) : utilisée par « Enregistrer ».
-export function firstInvalidStep(d, now = new Date(), original = null, siteRequired = false) {
-  return STEP_FIELDS.findIndex((_, i) => Object.keys(validateStep(i, d, now, original, siteRequired)).length)
+export function firstInvalidStep(d, now = new Date(), original = null) {
+  return STEP_FIELDS.findIndex((_, i) => Object.keys(validateStep(i, d, now, original)).length)
 }
 
 // ---------------------------------------------------------------------------

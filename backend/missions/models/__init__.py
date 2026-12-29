@@ -17,7 +17,6 @@ from .referentiels import (
     Grade,
     Province,
     Region,
-    SiteProtege,
     TypeMission,
     TypeVehicule,
 )
@@ -43,7 +42,6 @@ __all__ = [
     "Mission",
     "Province",
     "Region",
-    "SiteProtege",
     "Transition",
     "TypeMission",
     "TypeVehicule",

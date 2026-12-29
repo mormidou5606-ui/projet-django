@@ -119,8 +119,9 @@ def affecter_agents(pk, lignes, droits, version=None):
                 f"{agent.nom} {agent.prenom} indisponible : engagé sur "
                 f"{_engagee(occupes[agent.pk], droits)}."
             )
-    if mission.affectations_agents.count() + len(ids) > mission.effectif_prevu:
-        raise Conflit(f"Effectif prévu dépassé ({mission.effectif_prevu}).")
+    plafond = mission.effectif_prevu
+    if plafond and mission.affectations_agents.count() + len(ids) > plafond:
+        raise Conflit(f"Effectif prévu dépassé ({plafond}).")
     if any(f.est_chef for _, f in lignes):
         _retrograder_chef(mission)
     for agent_id, fonction in lignes:

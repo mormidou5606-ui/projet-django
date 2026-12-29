@@ -1,4 +1,4 @@
-# Maroc · Suivi civil des risques et incendies
+# FA Mission · Planification et suivi des missions
 
 **Prototype non officiel** consacré au contexte des Forces Auxiliaires marocaines. Le signe graphique représente un relief stylisé. Il ne constitue ni un emblème institutionnel ni une preuve d’habilitation.
 
@@ -12,9 +12,9 @@ Avec Ctrl + K ou Cmd + K, chercher une page, puis utiliser les flèches et Entr�
 
 Cliquer sur un en-tête pour passer du tri croissant au tri décroissant puis revenir à l’ordre initial. Le bouton d’actualisation indique l’heure du dernier chargement réussi. En cas de coupure, la dernière liste reste visible pour les mêmes filtres et se recharge à la reconnexion. Une modification nécessite une connexion.
 
-## Monde 2D
+## Cartographie
 
-Ouvrir /globe pour la carte du Maroc, le relief ombré et la météo horaire. Cette adresse reste compatible avec les anciens favoris. Le rendu nécessite WebGL 2. L’atlas du Maroc reste disponible sur /carte.
+Ouvrir /globe pour la carte du Maroc et le relief ombré. Cette adresse reste compatible avec les anciens favoris. Le rendu nécessite WebGL 2. L’atlas du Maroc reste disponible sur /carte.
 
 Toutes les cartes sont centrées sur le Maroc : les pays voisins restent en retrait (satellite assombri, sans nom ni frontière), et le déplacement est limité à cette zone. Le tracé (`frontend/src/world/data/voisins.geojson`) est produit par `tools/voisins.py`.
 
@@ -22,7 +22,15 @@ Fonds de carte : Satellite, Plan (rues et noms Esri à partir du zoom 8, fond sa
 
 ### Missions et unités responsables
 
-Choisir une mission, dans le panneau ou sur la carte, centre la carte sur son unité responsable : son repère est mis en avant, les autres sont atténués, et une popup donne l'unité, la mission et son statut. Les zones de toutes les missions affichées sont teintées en transparence, sans sélection (case « Zones des missions ») ; choisir une mission renforce la sienne et atténue les autres. Elle se trace à la main dans le formulaire, étape « Localisation et personnel », outil « Zone » : 3 à 100 points, à glisser pour les ajuster. Quatre outils : polygone, cercle, rectangle et tracé libre ; une mission a une seule zone, enregistrée comme une liste de points quel que soit l'outil. Sans tracé, un cercle indicatif entoure le lieu : 800 m, ou plus pour une surveillance ou une patrouille en cours. La couleur des repères, des badges et de cette zone est celle du statut. « Voir le lieu de mission » rejoint ensuite la mission et ses éléments 3D ; fermer la popup annule la sélection. Les missions viennent de `/api/missions/`, limitées aux habilitations de l'utilisateur, et la position des unités de `/api/teams/` : une unité sans coordonnées n'a pas de repère, et la carte se centre alors sur la mission.
+Choisir une mission, dans le panneau ou sur la carte, centre la carte sur son unité responsable : son repère est mis en avant, les autres sont atténués, et une popup donne l'unité, la mission et son statut. Les zones de toutes les missions affichées sont teintées en transparence, sans sélection (case « Zones des missions ») ; choisir une mission renforce la sienne et atténue les autres. Elle se trace à la main dans le formulaire, étape « Localisation et unité », outil « Zone » : 3 à 100 points, à glisser pour les ajuster. Quatre outils : polygone, cercle, rectangle et tracé libre ; une mission a une seule zone, enregistrée comme une liste de points quel que soit l'outil. Sans tracé, un cercle indicatif entoure le lieu : 800 m, ou plus pour une surveillance ou une patrouille en cours. La couleur des repères, des badges et de cette zone est celle du statut. « Voir le lieu de mission » rejoint ensuite la mission et ses éléments 3D ; fermer la popup annule la sélection. Les missions viennent de `/api/missions/`, limitées aux habilitations de l'utilisateur, et la position des unités de `/api/teams/` : une unité sans coordonnées n'a pas de repère, et la carte se centre alors sur la mission.
+
+### Saisie d'une mission
+
+Le formulaire a trois étapes : informations générales, localisation et unité, planification et documents. Ce découpage est un choix de l'application, pas une obligation du dahir. Un clic sur la carte enregistre la position ; les coordonnées ne se saisissent pas à la main.
+
+Les types proposés reprennent les missions citées par le dahir n° 1-17-71 : maintien de l'ordre et de la sécurité publics, assistance aux populations et autre mission confiée (art. 2), protection et garde (art. 24). Les libellés français sont des traductions de travail du texte arabe. Les anciens types sont désactivés : ils restent sur les missions qui les portent, et un administrateur peut les réactiver.
+
+Priorité, fondement d'emploi, confidentialité, lieu, chef pressenti, effectif prévu et besoins logistiques ne sont plus saisis. Les valeurs déjà enregistrées sont conservées et l'API les accepte toujours. Sans elles, une mission est créée avec une priorité et une confidentialité normales, le commandement provincial comme fondement, la commune comme lieu, et sans plafond d'effectif. Le chef, le personnel, les véhicules et le matériel s'affectent sur la fiche de la mission.
 
 ### Palette de la carte d'une mission
 
@@ -32,7 +40,7 @@ La palette du formulaire a trois catégories, avec une recherche :
 - **Véhicules** : les types dont un véhicule au moins est enregistré, inactifs s'il n'y a pas de modèle 3D ou aucun véhicule disponible dans le périmètre de l'utilisateur (détail au survol). « Fourgon FA » est un modèle sans type précis.
 - **Zones** : les quatre outils de tracé.
 
-Le modèle 3D d'un grade ou d'un type de véhicule se règle dans l'administration Django (champ « modèle 3D ») ; sans modèle, l'entrée est affichée mais inactive. Les correspondances initiales suivent la table de l'article 28, car les fichiers fournis portent les noms des grades des FAR. Il manque un modèle pour Mokaddem-chef, Mokaddem, Mokhazni et les six types de véhicule. Le fichier « Colonel Major » est importé mais n'est associé à aucun grade : il ne figure pas dans l'article 28.
+Le modèle 3D d'un grade ou d'un type de véhicule se règle dans l'administration Django (champ « modèle 3D ») ; sans modèle, l'entrée est affichée mais inactive. Les correspondances initiales suivent la table de l'article 28, car les fichiers fournis portent les noms des grades des FAR. Mokaddem-chef, Mokaddem et Mokhazni utilisent l'agent en gilet (`agent.glb`). Il manque un modèle pour les six types de véhicule. Le fichier « Colonel Major » est importé mais n'est associé à aucun grade : il ne figure pas dans l'article 28.
 
 Les fichiers des grades (`frontend/public/models/`) ne contiennent que les insignes, posés sur un corps commun chargé une seule fois. `bande_pantalon.glb` ajoute la bande noire du pantalon à partir de Lieutenant.
 
@@ -60,7 +68,7 @@ Pour préparer une nouvelle machine, suivre [Installation](#installation-avec-un
 | Équipes | Membres, spécialisation, capacité, équipements, contact et disponibilité |
 | Utilisateurs | Comptes Django, rôles administrateur/utilisateur et informations professionnelles |
 | Carte | Vue 2D/3D, satellite et relief, suivi des missions, sites des Forces Auxiliaires, mesure et repères |
-| Interface | Thème clair/sombre, repères temporels, météo estimée par ville et menus adaptatifs |
+| Interface | Thème clair/sombre, repères temporels et menus adaptatifs |
 
 Les opérations de création, modification et suppression des données opérationnelles sont réservées
 aux utilisateurs ayant le rôle `admin`. Les utilisateurs `user` peuvent consulter les données.
@@ -71,7 +79,7 @@ aux utilisateurs ayant le rôle `admin`. Les utilisateurs `user` peuvent consult
 - **Frontend** : React 19, Vite 8, React Router 7, Axios, MapLibre GL, Three.js, React Leaflet et Lucide React
 - **Base de données** : PostgreSQL 18, PostGIS 3.7 et GeoDjango. Les positions utilisent le système WGS 84 (SRID 4326).
 - **Données cartographiques** : Esri World Imagery et OpenStreetMap
-- **Services externes** : Open-Meteo pour la météo sur demande
+- **Services externes** : Open-Meteo pour la recherche de lieux
 
 ## Structure du projet
 
@@ -87,7 +95,7 @@ backend/
 
 frontend/
   src/missions/    # Gestion des missions
-  src/world/       # Carte Monde 2D/3D et sites des Forces Auxiliaires
+  src/world/       # Cartographie 2D/3D et sites des Forces Auxiliaires
   src/pages/       # Pages de l'application
   src/components/  # Mise en page et composants communs
 
@@ -110,7 +118,7 @@ powershell -ExecutionPolicy Bypass -File tools\install_postgis.ps1
 Créer ensuite la base :
 
 ```powershell
-& "C:\Program Files\PostgreSQL\18\bin\createdb.exe" -U postgres gestion_catastrophes
+& "C:\Program Files\PostgreSQL\18\bin\createdb.exe" -U postgres fa_mission
 ```
 
 ### 2. Backend
@@ -191,7 +199,7 @@ nécessitent une authentification.
 ## Routes frontend
 
 - `/login` : authentification
-- `/globe` : carte Monde 2D/3D, page d'accueil
+- `/globe` : Cartographie (2D/3D), page d'accueil
 - `/missions`, `/missions/nouvelle`, `/missions/:id` : gestion des missions
 - `/equipes` : gestion des équipes
 - `/utilisateurs` : gestion des utilisateurs

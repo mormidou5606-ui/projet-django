@@ -86,7 +86,7 @@ export default function Settings() {
         <section><ShieldCheck size={22}/><b>{w('Session et sécurité','الجلسة والأمان','Session and security')}</b>
         <span>{user.username} · {t('opt.'+user.profile.role)}</span>
         <button onClick={logout}>{t('common.logout')}</button></section>
-        <small>{w('Le modèle météo utilise une grille publique fixe. Les coordonnées des fiches et le texte des questions restent dans l’application.','يستخدم الطقس شبكة عامة ثابتة. تبقى إحداثيات السجلات والأسئلة داخل التطبيق.','Weather uses a fixed public grid. Event coordinates and questions stay inside the application.')}</small>
+        <small>{w('Les coordonnées des fiches restent dans l’application.','تبقى إحداثيات السجلات داخل التطبيق.','Record coordinates stay inside the application.')}</small>
       </Card>
     </div>
   )

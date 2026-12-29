@@ -125,20 +125,6 @@ class ReferentielTests(ModeleTestCase):
         self.refuse("grade_corps_ck", creer, code="a", libelle="a", corps="autre", rang=5)
         self.refuse("grade_rang_ck", creer, code="a", libelle="a", corps="assistant", rang=0)
 
-    def test_etablissement_public_exige_une_convention(self):
-        creer = m.SiteProtege.objects.create
-        champs = {"nom": "Site fictif", "commune": self.d.commune}
-        for convention in (None, "", "   "):
-            self.refuse(
-                "site_convention_ck",
-                creer,
-                **champs,
-                nature="etablissement_public",
-                reference_convention=convention,
-            )
-        self.refuse("site_nature_ck", creer, **champs, nature="autre")
-        creer(**champs, nature="administration")
-
     def test_stock_negatif_refuse(self):
         self.refuse(
             "stock", m.ArticleMateriel.objects.create, designation="a", categorie="b", stock_total=-1

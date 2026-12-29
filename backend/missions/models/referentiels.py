@@ -1,9 +1,9 @@
-"""Référentiels : territoire, grades, fonctions, types, matériel, sites (MLD § 2)."""
+"""Référentiels : territoire, grades, fonctions, types, matériel (MLD § 2)."""
 
 from django.contrib.gis.db import models
 from django.db.models import Q
 
-from config.modeles import choix_ck, renseigne
+from config.modeles import choix_ck
 
 
 class Region(models.Model):
@@ -129,7 +129,6 @@ class TypeMission(models.Model):
     libelle = models.CharField("libellé", max_length=80, unique=True)
     libelle_court = models.CharField("libellé court", max_length=30)
     base_legale = models.CharField("base légale", max_length=120)
-    exige_site = models.BooleanField("exige un site protégé", default=False)
     base_a_confirmer = models.BooleanField("base légale à confirmer", default=False)
     actif = models.BooleanField(default=True)
 
@@ -178,41 +177,3 @@ class ArticleMateriel(models.Model):
 
     def __str__(self):
         return self.designation
-
-
-class NatureSite(models.TextChoices):
-    ADMINISTRATION = "administration", "Administration"
-    ETABLISSEMENT_PUBLIC = "etablissement_public", "Établissement public"
-    LOCAL_PARTICULIER = "local_particulier", "Local à caractère particulier"
-
-
-class SiteProtege(models.Model):
-    """Site dont les FA peuvent assurer la protection (art. 24, RG-03). Accès restreint."""
-
-    nom = models.CharField(max_length=150)
-    nature = models.CharField(max_length=25, choices=NatureSite)
-    reference_arrete = models.CharField(
-        "référence de l'arrêté", max_length=120, null=True, blank=True
-    )
-    reference_convention = models.CharField(
-        "référence de la convention", max_length=120, null=True, blank=True
-    )
-    commune = models.ForeignKey(Commune, models.PROTECT, related_name="sites_proteges")
-    position = models.PointField(srid=4326, null=True, blank=True)
-    actif = models.BooleanField(default=True)
-
-    class Meta:
-        ordering = ["nom"]
-        verbose_name = "site protégé"
-        verbose_name_plural = "sites protégés"
-        constraints = [
-            models.UniqueConstraint(fields=["nom", "commune"], name="site_nom_commune_uk"),
-            choix_ck("site_nature_ck", "nature", NatureSite),
-            models.CheckConstraint(
-                condition=~Q(nature=NatureSite.ETABLISSEMENT_PUBLIC) | renseigne("reference_convention"),
-                name="site_convention_ck",
-            ),
-        ]
-
-    def __str__(self):
-        return self.nom

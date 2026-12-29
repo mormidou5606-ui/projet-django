@@ -105,19 +105,11 @@ class ContraintesTests(ModeleTestCase):
         )
         for champ in ("quantite_prevue", "quantite_affectee"):
             self.modifier("allocation_quantites_ck", allocation, **{champ: -1})
-        site = {
-            "nom": "Site fictif",
-            "commune": d.commune,
-            "nature": "etablissement_public",
-            "reference_convention": "CONV-FICTIVE",
-        }
-        m.SiteProtege.objects.create(**site)
-        self.refuse("site_nom_commune_uk", m.SiteProtege.objects.create, **site)
 
     def test_index_spatiaux(self):
         """Sans index GiST, chaque recherche par zone lirait toute la table."""
         with connection.cursor() as c:
             c.execute("SELECT tablename FROM pg_indexes WHERE indexdef LIKE '%USING gist%'")
             tables = {t for (t,) in c.fetchall()}
-        for modele in (m.Mission, m.Commune, m.SiteProtege, ElementCarte, PointInteret):
+        for modele in (m.Mission, m.Commune, ElementCarte, PointInteret):
             self.assertIn(modele._meta.db_table, tables)

@@ -23,7 +23,6 @@ from .models import (
     Grade,
     Incident,
     Mission,
-    SiteProtege,
     TypeMission,
     TypeVehicule,
     Vehicule,
@@ -170,6 +169,7 @@ class MissionListeSerializer(serializers.ModelSerializer):
     unit = serializers.CharField(source="structure.name")
     chief = serializers.CharField(source="chef_pressenti")
     staff = serializers.IntegerField(source="effectif_prevu")
+    assigned = serializers.IntegerField(source="affectes")
     report_status = serializers.CharField(source="compte_rendu.statut", default=None)
     elements = ElementSerializer(many=True)
     zone = ZoneField()
@@ -179,7 +179,8 @@ class MissionListeSerializer(serializers.ModelSerializer):
         fields = [
             "id", "reference", "title", "type", "priority", "status", "region", "region_name",
             "province", "province_name", "commune", "place", "latitude", "longitude",
-            "start_at", "end_at", "unit_id", "unit", "chief", "staff", "confidentialite",
+            "start_at", "end_at", "unit_id", "unit", "chief", "staff", "assigned",
+            "confidentialite",
             "report_status", "elements", "zone", "version",
         ]  # fmt: skip
 
@@ -214,11 +215,9 @@ def lignes_export(missions):
 
 class MissionSerializer(LocatedSerializer):
     title = serializers.CharField(source="intitule", min_length=5, max_length=150)
-    type = serializers.SlugRelatedField(
-        slug_field="code", queryset=TypeMission.objects.filter(actif=True)
-    )
+    type = serializers.SlugRelatedField(slug_field="code", queryset=TypeMission.objects.all())
     objective = serializers.CharField(source="objectif", min_length=10, max_length=600)
-    priority = serializers.ChoiceField(source="priorite", choices=Priorite.choices)
+    priority = serializers.ChoiceField(source="priorite", choices=Priorite.choices, required=False)
     authority = serializers.CharField(source="autorite_demandeuse", max_length=150)
     order_ref = serializers.CharField(source="reference_ordre", max_length=40)
     fondement_emploi = serializers.ChoiceField(
@@ -234,12 +233,6 @@ class MissionSerializer(LocatedSerializer):
     delegate = serializers.ChoiceField(
         source="delegataire", choices=Delegataire.choices, required=False, allow_null=True
     )
-    site_id = serializers.PrimaryKeyRelatedField(
-        source="site",
-        queryset=SiteProtege.objects.filter(actif=True),
-        required=False,
-        allow_null=True,
-    )
     confidentialite = serializers.ChoiceField(
         choices=Confidentialite.choices, default=Confidentialite.NORMAL
     )
@@ -248,15 +241,19 @@ class MissionSerializer(LocatedSerializer):
     province = serializers.CharField(max_length=10)
     province_name = serializers.CharField(source="commune.province.nom", read_only=True)
     commune = serializers.CharField(max_length=120)
-    place = serializers.CharField(source="lieu", max_length=150)
+    place = serializers.CharField(source="lieu", max_length=150, required=False)
     start_at = serializers.DateTimeField(source="debut_prevu")
     end_at = serializers.DateTimeField(source="fin_prevue")
     unit_id = serializers.PrimaryKeyRelatedField(
         source="structure", queryset=RescueTeam.objects.all()
     )
     unit = serializers.CharField(source="structure.name", read_only=True)
-    chief = serializers.CharField(source="chef_pressenti", max_length=100)
-    staff = serializers.IntegerField(source="effectif_prevu", min_value=1, max_value=2000)
+    chief = serializers.CharField(
+        source="chef_pressenti", max_length=100, required=False, allow_blank=True
+    )
+    staff = serializers.IntegerField(
+        source="effectif_prevu", min_value=1, max_value=2000, required=False, allow_null=True
+    )
     vehicles = QuantitesField(source="besoins_vehicules", required=False)
     equipment = EquipementField(source="besoins_materiels", many=True, required=False)
     equipment_other = serializers.CharField(
@@ -272,13 +269,19 @@ class MissionSerializer(LocatedSerializer):
         model = Mission
         fields = [
             "id", "reference", "title", "type", "objective", "priority", "authority", "order_ref",
-            "fondement_emploi", "authorization_ref", "delegate", "site_id", "confidentialite",
+            "fondement_emploi", "authorization_ref", "delegate", "confidentialite",
             "region", "region_name", "province", "province_name", "commune", "place",
             "latitude", "longitude", "start_at", "end_at", "started_at", "unit_id", "unit",
             "chief", "staff", "vehicles", "equipment", "equipment_other", "notes", "elements",
             "zone", "status", "version",
         ]  # fmt: skip
         read_only_fields = ["reference", "version"]
+
+    def validate_type(self, type_):
+        # Un type retiré de la liste reste valable pour la mission qui le porte déjà.
+        if not type_.actif and (self.instance is None or self.instance.type_id != type_.pk):
+            raise serializers.ValidationError("Ce type de mission n'est plus proposé.")
+        return type_
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -314,7 +317,7 @@ class MissionSerializer(LocatedSerializer):
         interne = droits.peut("interne", mission)
         sensible = droits.peut("sensible", mission)
         if not sensible:
-            for champ in ("authorization_ref", "delegate", "site_id"):
+            for champ in ("authorization_ref", "delegate"):
                 del mission_dict[champ]
         mission_dict["access"] = {"internal": interne, "sensitive": sensible}
         mission_dict["rights"] = [d for d in sorted(TOUS) if droits.peut(d, mission)]
@@ -555,14 +558,6 @@ class VehiculeSerializer(serializers.ModelSerializer):
 
     def get_driver(self, vehicule):
         return nom_agent(vehicule.conducteur) if vehicule.conducteur else ""
-
-
-class SiteSerializer(serializers.ModelSerializer):
-    commune = serializers.CharField(source="commune.nom")
-
-    class Meta:
-        model = SiteProtege
-        fields = ["id", "nom", "nature", "commune"]
 
 
 GROUPES = {

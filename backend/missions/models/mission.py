@@ -76,9 +76,6 @@ class Mission(models.Model):
     delegataire = models.CharField(
         "délégataire", max_length=20, choices=Delegataire, null=True, blank=True
     )
-    site = models.ForeignKey(
-        "missions.SiteProtege", models.PROTECT, null=True, blank=True, related_name="missions"
-    )
     commune = models.ForeignKey("missions.Commune", models.PROTECT, related_name="missions")
     lieu = models.CharField(max_length=150)
     position = models.PointField(srid=4326, null=True, blank=True)
@@ -89,8 +86,9 @@ class Mission(models.Model):
     structure = models.ForeignKey(
         "teams.RescueTeam", models.PROTECT, related_name="missions", verbose_name="unité concernée"
     )
-    chef_pressenti = models.CharField(max_length=100)
-    effectif_prevu = models.PositiveSmallIntegerField("effectif prévu")
+    chef_pressenti = models.CharField(max_length=100, blank=True, default="")
+    # Vide : effectif non précisé, donc sans plafond d'affectation.
+    effectif_prevu = models.PositiveSmallIntegerField("effectif prévu", null=True, blank=True)
     equipement_autre = models.CharField("autre équipement", max_length=300, blank=True, default="")
     notes = models.TextField(max_length=1000, blank=True, default="")
     statut = models.CharField(

@@ -42,7 +42,7 @@ export default function PersonnelTab({ mission: m, functions, locked, onChange, 
 
   const rows = m.personnel
   const chief = rows.find((a) => a.id === m.chief_id)
-  const remaining = Number(m.staff) - rows.length
+  const remaining = m.staff ? m.staff - rows.length : Infinity // sans effectif prévu, aucun plafond
 
   return (
     <>
@@ -50,7 +50,7 @@ export default function PersonnelTab({ mission: m, functions, locked, onChange, 
         items={[
           [w('Chef de mission', 'رئيس المهمة', 'Mission leader'), chief ? agentName(chief) : `${m.chief || '—'} ${w('(non affecté)', '(غير معين)', '(not assigned)')}`],
           [w('Effectif prévu', 'العدد المتوقع', 'Planned staff'), m.staff],
-          [w('Effectif affecté', 'العدد المعين', 'Assigned staff'), `${rows.length} / ${m.staff}`],
+          [w('Effectif affecté', 'العدد المعين', 'Assigned staff'), m.staff ? `${rows.length} / ${m.staff}` : String(rows.length)],
         ]}
       />
       <div className="missions-section-head">

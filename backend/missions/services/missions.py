@@ -28,7 +28,6 @@ SUIVIS = {
     "fondement_emploi": "fondement d'emploi",
     "reference_autorisation": "référence de l'autorisation",
     "delegataire": "délégataire",
-    "site": "site protégé",
     "confidentialite": "confidentialité",
     "commune": "commune",
     "lieu": "lieu",
@@ -66,7 +65,8 @@ def controler(mission, debut_change):
         erreurs["end_at"] = "La fin doit être après le début."
     elif mission.fin_prevue - mission.debut_prevu > DUREE_MAX:
         erreurs["end_at"] = "La durée ne peut pas dépasser 366 jours."
-    if mission.pk and mission.effectif_prevu < (n := mission.affectations_agents.count()):
+    effectif = mission.effectif_prevu
+    if mission.pk and effectif and effectif < (n := mission.affectations_agents.count()):
         erreurs["staff"] = f"L'effectif ne peut pas être inférieur aux {n} agents déjà affectés."
 
     structure = mission.structure
@@ -88,8 +88,6 @@ def controler(mission, debut_change):
             erreurs["authorization_ref"] = "Référence de l'autorisation obligatoire (art. 21)."
         if not mission.delegataire:
             erreurs["delegate"] = "Délégataire obligatoire (art. 21)."
-    if mission.type.exige_site and mission.site_id is None:
-        erreurs["site_id"] = "Ce type de mission exige un site protégé (art. 24)."
     if erreurs:
         raise ValidationError(erreurs)
 
@@ -142,7 +140,7 @@ def _appliquer(mission, champs):
 @transaction.atomic
 def creer(champs, droits, vehicules=None, materiels=None, elements=None):
     mission = Mission(cree_par=droits.user)
-    _appliquer(mission, champs)
+    _appliquer(mission, {"lieu": champs["commune"].nom, **champs})
     droits.exiger("creer", mission)
     controler(mission, debut_change=True)
     mission.annee = timezone.localdate().year
@@ -172,6 +170,9 @@ def modifier(
     droits.exiger("modifier", mission)
     exiger_ouverte(mission)
     avant = {nom: getattr(mission, nom) for nom in SUIVIS}
+    if "commune" in champs and mission.lieu == mission.commune.nom:
+        # Lieu déduit de la commune : il la suit. Un lieu saisi à la main est conservé.
+        champs = {"lieu": champs["commune"].nom, **champs}
     _appliquer(mission, champs)
     apres = {nom: getattr(mission, nom) for nom in SUIVIS}
     changes = {nom for nom in SUIVIS if avant[nom] != apres[nom]}

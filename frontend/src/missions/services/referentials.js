@@ -5,12 +5,14 @@
 
 // Libellés de secours, utilisés par la carte sans charger les référentiels.
 export const MISSION_TYPES = [
+  { value: 'maintien_ordre', label: "Contribution au maintien de l'ordre et de la sécurité publics", short: 'Ordre et sécurité publics' },
+  { value: 'assistance_populations', label: 'Aide et assistance aux populations (calamités, catastrophes naturelles)', short: 'Assistance' },
+  { value: 'protection_site', label: 'Protection et garde (administrations, établissements publics, locaux)', short: 'Protection et garde' },
+  { value: 'autre_mission', label: 'Autre mission confiée dans la limite des compétences', short: 'Autre mission' },
+  // Types retirés de la saisie, encore portés par d'anciennes missions.
   { value: 'securisation_evenement', label: "Sécurisation d'événement", short: 'Événement' },
   { value: 'surveillance_frontaliere', label: 'Surveillance frontalière', short: 'Frontalière' },
-  { value: 'maintien_ordre', label: "Maintien de l'ordre public", short: 'Ordre public' },
-  { value: 'assistance_populations', label: 'Assistance aux populations', short: 'Assistance' },
   { value: 'escorte', label: 'Escorte et convoi', short: 'Escorte & convoi' },
-  { value: 'protection_site', label: 'Protection de site sensible', short: 'Site sensible' },
   { value: 'patrouille_rurale', label: 'Patrouille rurale', short: 'Patrouille rurale' },
   { value: 'secours_catastrophe', label: 'Secours en catastrophe naturelle', short: 'Secours' },
 ]
@@ -40,18 +42,19 @@ export const STATUS_COLORS = {
   refuse: '#d65353',
 }
 
-export const MISSION_PRIORITIES = ['basse', 'normale', 'haute', 'urgente']
-
+// Appellations du Dahir 1.17.71 (art. 16, 17 et 21), sauf le wali et la Protection civile, qu'il ne cite pas.
 export const REQUESTING_AUTHORITIES = [
-  "Ministère de l'Intérieur — Inspection Générale des Forces Auxiliaires",
-  'Commandement de la Zone Sud des Forces Auxiliaires',
+  "Ministre de l'Intérieur",
+  'Inspecteur général des Forces Auxiliaires',
   'Wali de la région',
   'Gouverneur de la province ou préfecture',
-  "Pacha / Caïd de l'autorité locale",
+  'Pacha',
+  'Chef de cercle',
+  'Chef de district urbain',
+  'Caïd',
   'Protection Civile — commandement régional',
 ]
 
-export const DEFAULT_BASIS = 'cmd_provincial'
 export const CONFIDENTIALITY = [
   { value: 'normal', label: 'Normale' },
   { value: 'restreint', label: 'Restreinte à la chaîne hiérarchique' },

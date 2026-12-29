@@ -93,7 +93,7 @@ def creer_monde(d):
 def corps(d, **champs):
     return {
         "title": "Mission fictive",
-        "type": "escorte",
+        "type": "maintien_ordre",
         "objective": "Objectif fictif de test",
         "priority": "normale",
         "authority": "Autorité fictive",
@@ -254,8 +254,9 @@ class CreationTests(ApiMissionTestCase):
             ("Inspecteur de 1ère classe", "capitaine", "inspecteur_1", None),
         )
         chemin = f"{r['id']}/"
+        m.Grade.objects.filter(code="mokhazni").update(modele_3d=None)
         for refus in (
-            {"grade": "mokhazni", **place},  # aucun modèle fourni
+            {"grade": "mokhazni", **place},  # aucun modèle réglé
             {"grade": "capitaine", **place},  # grade FAR, pas FA
             {"vehicule": "ambulance", **place},
             {"grade": "inspecteur_1", "vehicule": "ambulance", **place},
@@ -282,7 +283,7 @@ class CreationTests(ApiMissionTestCase):
                 "modele": "colonel",
             },
         )
-        self.assertEqual([g["modele"] for g in r["grades"][-3:]], [None] * 3)
+        self.assertEqual([g["modele"] for g in r["grades"][-3:]], ["agent"] * 3)
         self.assertEqual((ambulance()["total"], ambulance()["disponibles"]), (1, 1))
         self.vehicule.etat = "maintenance"
         self.vehicule.save()
@@ -336,6 +337,46 @@ class CreationTests(ApiMissionTestCase):
             with self.subTest(champ=champ, valeur=str(valeur)[:20]):
                 self.assertIn(champ, self.creer(400, **{champ: valeur})["errors"])
         self.assertEqual(m.Mission.objects.count(), 0)
+
+    def test_formulaire_simplifie(self):
+        saisie = corps(self)
+        for retire in ("priority", "place", "chief", "staff"):
+            del saisie[retire]
+        r = self.appel("post", "", saisie, 201)
+        self.assertEqual(
+            (r["priority"], r["place"], r["chief"], r["staff"]),
+            ("normale", "Commune fictive", "", None),
+        )
+        self.assertEqual((r["fondement_emploi"], r["confidentialite"]), ("cmd_provincial", "normal"))
+        # Sans effectif prévu, aucun plafond ; le lieu déduit suit la commune.
+        self.affecter(r["id"], (0, "Chef de mission"), (1, "Agent"), (2, "Agent"))
+        r = self.appel("patch", f"{r['id']}/", {"province": "ZZ.2", "commune": "Commune B"})
+        self.assertEqual((r["commune"], r["place"]), ("Commune B", "Commune B"))
+        self.comme("cmd_provincial")
+        self.appel("get", "export/?sortie=csv")
+
+    def test_modification_conserve_les_champs_retires_du_formulaire(self):
+        self.comme("total")
+        historique = {
+            "priority": "haute", "place": "Poste fictif", "chief": "Chef fictif", "staff": 7,
+            "confidentialite": "restreint", "vehicles": {"ambulance": 2},
+            "equipment": ["Radios portatives"], "equipment_other": "Cordes",
+            "fondement_emploi": "intervention_generale", "authorization_ref": "REF-1",
+            "delegate": "ministre", "latitude": 32.0, "longitude": -6.0,
+        }  # fmt: skip
+        pk = self.creer(**historique)["id"]
+        m.TypeMission.objects.filter(code="maintien_ordre").update(actif=False)
+        r = self.appel(
+            "patch",
+            f"{pk}/",
+            {
+                "title": "Titre corrigé", "type": "maintien_ordre", "order_ref": "OM-2",
+                "province": "ZZ.2", "commune": "Commune B",
+            },  # fmt: skip
+        )
+        self.assertEqual((r["title"], r["type"], r["commune"]), ("Titre corrigé", "maintien_ordre", "Commune B"))
+        self.assertEqual({champ: r[champ] for champ in historique}, historique)
+        self.assertIn("type", self.creer(400, type="maintien_ordre")["errors"])
 
     def test_modification_historique_et_version(self):
         r = self.creer()
@@ -408,13 +449,6 @@ class FondementTests(ApiMissionTestCase):
         self.agir(pk, "valider", role="inspection")
         transition = m.Transition.objects.get(mission=pk, action="valider")
         self.assertEqual(transition.habilitation.role, "inspection")
-
-    def test_site_obligatoire_pour_la_protection(self):
-        self.assertIn("site_id", self.creer(400, type="protection_site")["errors"])
-        site = m.SiteProtege.objects.create(
-            nom="Site fictif", nature="local_particulier", commune=self.commune
-        )
-        self.assertEqual(self.creer(type="protection_site", site_id=site.pk)["site_id"], site.pk)
 
     def test_fondement_fige_apres_soumission(self):
         pk = self.creer()["id"]
@@ -690,7 +724,7 @@ class AffectationTests(ApiMissionTestCase):
 class DroitsTests(ApiMissionTestCase):
     def test_authentification_obligatoire(self):
         self.client.force_authenticate(None)
-        for chemin in ("", "referentiels/", "statistiques/", "agents/", "vehicules/", "sites/"):
+        for chemin in ("", "referentiels/", "statistiques/", "agents/", "vehicules/"):
             self.appel("get", chemin, attendu=401)
 
     def test_perimetre_de_lecture(self):
@@ -742,10 +776,8 @@ class DroitsTests(ApiMissionTestCase):
             self.assertNotIn(champ, r)
         self.appel("get", f"{pk}/documents/{piece}/", attendu=403)
         self.assertEqual(self.appel("get", "agents/")["results"], [])
-        self.appel("get", "sites/", attendu=403)
         self.comme("cmd_provincial")
         self.assertIn("authorization_ref", self.appel("get", f"{pk}/"))
-        self.appel("get", "sites/")
 
     def test_ecriture_par_role(self):
         for role, attendu in (
@@ -849,7 +881,7 @@ class ListeEtAuditTests(ApiMissionTestCase):
     def test_filtres_et_statistiques(self):
         a = self.creer(title="Alpha fictive")["id"]
         loin = {"start_at": heure(30).isoformat(), "end_at": heure(31).isoformat()}
-        b = self.creer(title="Beta fictive", type="patrouille_rurale", **loin)["id"]
+        b = self.creer(title="Beta fictive", type="assistance_populations", **loin)["id"]
         self.deposer(b)
         self.agir(b, "soumettre")
         jour = lambda n: (timezone.localdate() + timedelta(days=n)).isoformat()  # noqa: E731
@@ -857,7 +889,7 @@ class ListeEtAuditTests(ApiMissionTestCase):
             ({"search": "alpha"}, {a}),
             ({"search": "FA-"}, {a, b}),
             ({"search": "álphà"}, {a}),
-            ({"type": "patrouille_rurale"}, {b}),
+            ({"type": "assistance_populations"}, {b}),
             ({"status": "planifiee"}, {a}),
             ({"group": "a_valider"}, {b}),
             ({"group": "preparation"}, {a, b}),
@@ -890,12 +922,15 @@ class ListeEtAuditTests(ApiMissionTestCase):
             self.creer()
         self.affecter(pk, (1, "Agent"), (2, "Agent"))
         self.assertEqual(requetes(""), liste)
+        affectes = {r["id"]: r["assigned"] for r in self.appel("get", "")["results"]}
+        self.assertEqual(affectes.pop(pk), 3)
+        self.assertEqual(set(affectes.values()), {0})
         self.assertEqual(requetes(f"{pk}/"), detail)
         self.assertLessEqual(liste, 5)
 
     def test_referentiels(self):
         r = self.appel("get", "referentiels/")
-        self.assertEqual((len(r["types"]), len(r["functions"]), len(r["vehicle_types"])), (8, 8, 6))
+        self.assertEqual((len(r["types"]), len(r["functions"]), len(r["vehicle_types"])), (4, 8, 6))
         self.assertEqual([u["id"] for u in r["units"]], [self.unite.pk])
         self.assertIn("demarrer", r["rights"])
         self.assertNotIn("valider", r["rights"])

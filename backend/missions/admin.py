@@ -64,8 +64,8 @@ class FonctionAdmin(admin.ModelAdmin):
 
 @admin.register(models.TypeMission)
 class TypeMissionAdmin(admin.ModelAdmin):
-    list_display = ("libelle", "base_legale", "exige_site", "base_a_confirmer", "actif")
-    list_filter = ("actif", "exige_site", "base_a_confirmer")
+    list_display = ("libelle", "base_legale", "base_a_confirmer", "actif")
+    list_filter = ("actif", "base_a_confirmer")
     search_fields = ("code", "libelle")
 
 
@@ -81,15 +81,6 @@ class ArticleMaterielAdmin(admin.ModelAdmin):
     list_editable = ("stock_total",)
     list_filter = ("actif", "categorie")
     search_fields = ("designation",)
-
-
-@admin.register(models.SiteProtege)
-class SiteProtegeAdmin(GISModelAdmin):
-    list_display = ("nom", "nature", "commune", "actif")
-    list_filter = ("actif", "nature")
-    list_select_related = ("commune",)
-    search_fields = ("nom", "commune__nom")
-    autocomplete_fields = ("commune",)
 
 
 @admin.register(models.Agent)

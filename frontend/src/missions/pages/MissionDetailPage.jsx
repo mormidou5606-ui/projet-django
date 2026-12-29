@@ -12,7 +12,7 @@ import LogistiqueTab from '../components/LogistiqueTab'
 import WorkflowBar from '../components/WorkflowBar'
 import ReportTab from '../components/ReportTab'
 import HistoryTab from '../components/HistoryTab'
-import { CONFIDENTIALITY, STATUS_COLORS, documentPath, getMission, isEditable, missionPosition, statusLabel } from '../services/missionsService'
+import { CONFIDENTIALITY, STATUS_COLORS, documentPath, getMission, isEditable, missionMarker, missionPosition, statusLabel } from '../services/missionsService'
 import { fetchBlob } from '../../download'
 import PositionMap from '../../components/PositionMap'
 import { can } from '../services/missionPermissions'
@@ -148,7 +148,7 @@ export default function MissionDetailPage() {
           <Facts
             items={[
               [w('Type de mission', 'نوع المهمة', 'Mission type'), refs?.types.find((o) => o.value === m.type)?.label || m.type],
-              [w('Objectif', 'الهدف', 'Objective'), m.objective],
+              [w('Description', 'الوصف', 'Description'), m.objective],
               [w('Autorité demandeuse', 'السلطة الطالبة', 'Requesting authority'), m.authority],
               [w("Référence de l'ordre de mission", 'مرجع أمر المهمة', 'Mission order reference'), m.order_ref],
               [w("Fondement d'emploi", 'أساس الاستخدام', 'Legal basis'), refs?.fondements.find((o) => o.value === m.fondement_emploi)?.label],
@@ -172,7 +172,7 @@ export default function MissionDetailPage() {
               !internal && [w('Observations', 'ملاحظات', 'Notes'), m.notes],
             ].filter(Boolean)}
           />
-          {(position || m.zone.length > 0) && <PositionMap elements={m.elements} zone={m.zone} position={position} label={m.place} />}
+          {(position || m.zone.length > 0) && <PositionMap elements={m.elements} zone={m.zone} position={missionMarker(m)} label={m.place} />}
           </>
         )}
 

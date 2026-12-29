@@ -27,11 +27,11 @@ UNITES = (
 )
 # (unité, intitulé, type, latitude, longitude, actions)
 MISSIONS = (
-    (0, "Escorte de convoi", "escorte", 30.4280, -9.5980, ()),
-    (0, "Patrouille de quartier", "patrouille_rurale", 30.4120, -9.5900, ("soumettre", "valider", "demarrer")),
-    (1, "Appui logistique", "escorte", 30.3960, -9.5650, ("soumettre",)),
-    (1, "Patrouille de nuit", "patrouille_rurale", 30.4080, -9.5400, ("soumettre", "valider")),
-    (2, "Escorte médicale", "escorte", 30.4480, -9.5750, ("soumettre", "valider", "demarrer", "suspendre")),
+    (0, "Sécurité publique", "maintien_ordre", 30.4280, -9.5980, ()),
+    (0, "Patrouille de quartier", "maintien_ordre", 30.4120, -9.5900, ("soumettre", "valider", "demarrer")),
+    (1, "Aide à la population", "assistance_populations", 30.3960, -9.5650, ("soumettre",)),
+    (1, "Patrouille de nuit", "maintien_ordre", 30.4080, -9.5400, ("soumettre", "valider")),
+    (2, "Secours aux sinistrés", "assistance_populations", 30.4480, -9.5750, ("soumettre", "valider", "demarrer", "suspendre")),
 )  # fmt: skip
 
 

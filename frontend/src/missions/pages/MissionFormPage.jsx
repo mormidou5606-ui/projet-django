@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ClipboardPlus, PencilLine, ChevronLeft, ChevronRight, Save, X, Paperclip, Loader2 } from 'lucide-react'
+import { ClipboardPlus, PencilLine, ChevronLeft, ChevronRight, MapPin, Save, X, Paperclip, Loader2 } from 'lucide-react'
 import { TitleBand } from '../../components/System'
 import { Card, Field, Spinner, inputStyle, inputFocus, btnPrimary, btnGhost } from '../../components/ui'
 import { useReferentials } from '../hooks/useReferentials'
-import { useResource } from '../../hooks/useResource'
 import { ErrorState } from '../components/common'
 import { can } from '../services/missionPermissions'
 import PositionMap from '../../components/PositionMap'
@@ -15,20 +14,15 @@ import { useLang } from '../../i18n'
 import Stepper from '../components/Stepper'
 import territoire from '../data/territoire.json'
 import {
-  MISSION_PRIORITIES,
   REQUESTING_AUTHORITIES,
-  CONFIDENTIALITY,
   createMission,
   getMission,
-  listSites,
   loadReferentials,
   updateMission,
   isEditable,
 } from '../services/missionsService'
 import {
-  EMERGENCY,
   EMPTY_MISSION,
-  GENERAL_INTERVENTION,
   STEP_FIELDS,
   MAX_FILE_MB,
   MAX_ATTACHMENTS,
@@ -38,10 +32,8 @@ import {
 import '../missions.css'
 
 // Création (/missions/nouvelle) et modification (/missions/:id/modifier) d'une mission
-// en 5 étapes. Les listes de choix viennent de l'API.
+// en 3 étapes. Les listes de choix viennent de l'API.
 const FILES = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png'
-const loadSites = (needed) => (needed ? listSites() : Promise.resolve([]))
-const withCurrentAll = (list, values) => [...list, ...values.filter((v) => !list.includes(v))]
 // Une valeur enregistrée reste proposée même si elle a quitté la liste.
 const withCurrent = (list, value) => (value && !list.includes(value) ? [value, ...list] : list)
 
@@ -64,7 +56,7 @@ export default function MissionFormPage() {
       setOriginal(m)
       if (!m) return
       setData(Object.fromEntries(Object.keys(EMPTY_MISSION).map((k) => [k, m[k] ?? EMPTY_MISSION[k]])))
-      setReached(4)
+      setReached(STEP_FIELDS.length - 1)
     }, (e) => setLoadError(e.message))
   }, [id])
   const [errors, setErrors] = useState({})
@@ -76,10 +68,8 @@ export default function MissionFormPage() {
 
   const steps = [
     w('Informations générales', 'معلومات عامة', 'General information'),
-    w('Localisation et personnel', 'الموقع والأفراد', 'Location and personnel'),
-    w('Planification', 'التخطيط', 'Schedule'),
-    w('Logistique', 'اللوجستيك', 'Logistics'),
-    w('Documents', 'الوثائق', 'Documents'),
+    w('Localisation et unité', 'الموقع والوحدة', 'Location and unit'),
+    w('Planification et documents', 'التخطيط والوثائق', 'Schedule and documents'),
   ]
   const messages = {
     required: w('Champ obligatoire.', 'حقل إلزامي.', 'Required field.'),
@@ -87,18 +77,9 @@ export default function MissionFormPage() {
     past: w('La date de début doit être dans le futur.', 'يجب أن يكون تاريخ البداية في المستقبل.', 'Start must be in the future.'),
     before_start: w('La fin doit être après le début.', 'يجب أن تكون النهاية بعد البداية.', 'End must be after start.'),
     too_long: w('Durée maximale : 366 jours.', 'المدة القصوى: 366 يوما.', 'Maximum duration: 366 days.'),
-    staff_range: w('Nombre entier entre 1 et 2000.', 'عدد صحيح بين 1 و2000.', 'Whole number from 1 to 2000.'),
-    staff_below_assigned: w(
-      `Inférieur au personnel déjà affecté (${original?.personnel?.length}). Retirez des agents d’abord.`,
-      `أقل من عدد الأفراد المعينين (${original?.personnel?.length}). اسحب بعض الأعوان أولا.`,
-      `Below staff already assigned (${original?.personnel?.length}). Remove staff first.`,
-    ),
-    vehicle_range: w('Quantités : nombres entiers de 0 à 50.', 'الكميات: أعداد صحيحة من 0 إلى 50.', 'Quantities: whole numbers 0–50.'),
     file_type: w('Format accepté : PDF, JPG ou PNG.', 'الصيغ المقبولة: PDF أو JPG أو PNG.', 'Accepted: PDF, JPG or PNG.'),
     file_size: w(`Taille maximale : ${MAX_FILE_MB} Mo par fichier.`, `الحجم الأقصى: ${MAX_FILE_MB} ميغا لكل ملف.`, `Max ${MAX_FILE_MB} MB per file.`),
     too_many: w(`${MAX_ATTACHMENTS} pièces jointes au maximum.`, `${MAX_ATTACHMENTS} مرفقات كحد أقصى.`, `${MAX_ATTACHMENTS} attachments max.`),
-    both_coordinates: w('Renseignez les deux coordonnées, ou aucune.', 'أدخل الإحداثيتين معا أو اتركهما فارغتين.', 'Enter both coordinates, or none.'),
-    bad_coordinates: w('Coordonnées invalides.', 'إحداثيات غير صالحة.', 'Invalid coordinates.'),
     zone_incomplete: w('Zone incomplète : 3 points au minimum, ou retirez-la.', 'المنطقة غير مكتملة: 3 نقاط على الأقل، أو احذفها.', 'Incomplete zone: 3 points minimum, or remove it.'),
     zone_crossed: w('Les côtés de la zone se croisent : déplacez un point ou redessinez-la.', 'أضلاع المنطقة متقاطعة: حرّك إحدى النقاط.', 'The zone sides cross: move a point.'),
     too_long_text: w('1000 caractères au maximum.', '1000 حرف كحد أقصى.', '1000 characters max.'),
@@ -115,8 +96,8 @@ export default function MissionFormPage() {
     }
   }, [step])
 
-  const siteRequired = Boolean(refs?.types.find((o) => o.value === data.type)?.needsSite)
-  const { data: sites, error: sitesError } = useResource(loadSites, siteRequired)
+  // Un type retiré de la liste reste proposé pour la mission qui le porte déjà.
+  const types = (refs?.types || []).filter((o) => o.active || o.value === original?.type)
   const units = refs?.units || []
   // Unité hors du périmètre de saisie : affichée, mais non proposée ailleurs.
   const unitChoices = original && !units.some((u) => u.id === original.unit_id) ? [{ id: original.unit_id, name: original.unit }, ...units] : units
@@ -143,7 +124,7 @@ export default function MissionFormPage() {
       return rest
     })
   }
-  const live = useMemo(() => validateStep(step, data, openedAt, original, siteRequired), [step, data, openedAt, original, siteRequired])
+  const live = useMemo(() => validateStep(step, data, openedAt, original), [step, data, openedAt, original])
   const shown = (k) => errors[k] || (touched[k] && live[k])
   const bind = (k) => ({
     value: data[k],
@@ -165,7 +146,7 @@ export default function MissionFormPage() {
   const input = { ...inputStyle, width: '100%' }
 
   const check = (i) => {
-    const e = validateStep(i, data, new Date(), original, siteRequired)
+    const e = validateStep(i, data, new Date(), original)
     setErrors(e)
     setInvalid((v) => (Object.keys(e).length ? [...new Set([...v, i])] : v.filter((x) => x !== i)))
     return !Object.keys(e).length
@@ -186,27 +167,20 @@ export default function MissionFormPage() {
     navigate(back)
   }
   const save = async () => {
-    const bad = firstInvalidStep(data, new Date(), original, siteRequired)
+    const bad = firstInvalidStep(data, new Date(), original)
     if (bad !== -1) {
       setInvalid([bad])
       go(bad)
-      setErrors(validateStep(bad, data, new Date(), original, siteRequired))
+      setErrors(validateStep(bad, data, new Date(), original))
       return
     }
     setSaving(true)
     try {
-      // Champs masqués par les autres choix : vidés, sauf si rien n'a changé.
-      const general = data.fondement_emploi === GENERAL_INTERVENTION
-      const payload = {
-        ...data,
-        ...(general ? {} : { authorization_ref: '', delegate: '' }),
-        ...(siteRequired ? {} : { site_id: '' }),
-      }
       if (id) {
-        const saved = await updateMission(original, payload)
+        const saved = await updateMission(original, data)
         navigate(saved ? back : '/missions', { state: { saved: true } })
       } else {
-        const { mission, warning } = await createMission(payload)
+        const { mission, warning } = await createMission(data)
         if (warning) {
           toast(`Mission ${mission.reference} créée. ${warning}`, { tone: 'error' })
           navigate(`/missions/${mission.id}/modifier`)
@@ -266,7 +240,7 @@ export default function MissionFormPage() {
         <p className="missions-hint">{w('* Champs obligatoires', '* حقول إلزامية', '* Required fields')}</p>
 
         {step === 0 && (
-          <div className="missions-grid">
+          <div className="missions-grid missions-grid-large">
             <Field label={label(w('Intitulé de la mission', 'عنوان المهمة', 'Mission title'), true)}>
               <input style={input} {...bind('title')} maxLength={150} aria-invalid={!!shown('title')} />
               {error('title')}
@@ -274,20 +248,13 @@ export default function MissionFormPage() {
             <Field label={label(w('Type de mission', 'نوع المهمة', 'Mission type'), true)}>
               <select style={input} {...bind('type')} aria-invalid={!!shown('type')}>
                 <option value="">—</option>
-                {refs.types.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                {types.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
               {error('type')}
             </Field>
-            <Field label={label(w('Objectif', 'الهدف', 'Objective'), true)}>
+            <Field label={label(w('Description', 'الوصف', 'Description'), true)}>
               <textarea style={input} rows={3} {...bind('objective')} maxLength={600} aria-invalid={!!shown('objective')} />
               {error('objective')}
-            </Field>
-            <Field label={label(w('Priorité', 'الأولوية', 'Priority'), true)}>
-              <select style={input} {...bind('priority')} aria-invalid={!!shown('priority')}>
-                <option value="">—</option>
-                {MISSION_PRIORITIES.map((p) => <option key={p} value={p}>{t('opt.' + p)}</option>)}
-              </select>
-              {error('priority')}
             </Field>
             <Field label={label(w('Autorité demandeuse', 'السلطة الطالبة', 'Requesting authority'), true)}>
               <select style={input} {...bind('authority')} aria-invalid={!!shown('authority')}>
@@ -296,41 +263,6 @@ export default function MissionFormPage() {
               </select>
               {error('authority')}
             </Field>
-            <Field label={label(w("Référence de l'ordre de mission", 'مرجع أمر المهمة', 'Mission order reference'), true)}>
-              <input style={input} {...bind('order_ref')} placeholder="OM-2027/0123" maxLength={40} aria-invalid={!!shown('order_ref')} />
-              {error('order_ref')}
-            </Field>
-            <Field label={label(w("Fondement d'emploi", 'أساس الاستخدام', 'Legal basis'), true)}>
-              <select style={input} {...bind('fondement_emploi')} disabled={original ? original.status !== 'planifiee' : false} aria-invalid={!!shown('fondement_emploi')}>
-                {refs.fondements.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-              {error('fondement_emploi')}
-            </Field>
-            <Field label={w('Confidentialité', 'السرية', 'Confidentiality')}>
-              <select style={input} {...bind('confidentialite')}>
-                {CONFIDENTIALITY.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-            </Field>
-            {data.fondement_emploi === GENERAL_INTERVENTION && (
-              <>
-                <Field label={label(w("Référence de l'autorisation", 'مرجع الترخيص', 'Authorisation reference'), true)}>
-                  <input style={input} {...bind('authorization_ref')} maxLength={120} aria-invalid={!!shown('authorization_ref')} />
-                  {error('authorization_ref')}
-                </Field>
-                <Field label={label(w('Délégataire', 'المفوض', 'Delegate'), true)}>
-                  <select style={input} {...bind('delegate')} aria-invalid={!!shown('delegate')}>
-                    <option value="">—</option>
-                    {refs.delegates.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
-                  {error('delegate')}
-                </Field>
-              </>
-            )}
-            {data.fondement_emploi === EMERGENCY && (
-              <p className="missions-hint">
-                {w('La consultation du ministre sera à enregistrer sur la fiche avant la soumission ou le démarrage (art. 21).', 'يجب تسجيل استشارة الوزير في بطاقة المهمة قبل تقديمها أو بدئها (المادة 21).', 'The minister consultation must be recorded on the mission before submission or start (art. 21).')}
-              </p>
-            )}
           </div>
         )}
 
@@ -357,52 +289,18 @@ export default function MissionFormPage() {
               </select>
               {error('commune')}
             </Field>
-            <Field label={label(w('Lieu de mission', 'مكان المهمة', 'Mission site'), true)}>
-              <input style={input} {...bind('place')} maxLength={150} placeholder={w('Ex. : poste frontalier, stade, douar…', 'مثال: مركز حدودي، ملعب، دوار…', 'E.g. border post, stadium, village…')} aria-invalid={!!shown('place')} />
-              {error('place')}
-            </Field>
-            {siteRequired && (
-              <Field label={label(w('Site protégé', 'الموقع المحمي', 'Protected site'), true)}>
-                <select style={input} {...bind('site_id')} aria-invalid={!!shown('site_id')}>
-                  <option value="">—</option>
-                  {(sites || []).map((s) => <option key={s.id} value={s.id}>{s.nom} — {s.commune}</option>)}
-                </select>
-                {sitesError && <small className="missions-error" role="alert">{sitesError}</small>}
-                {sites?.length === 0 && <small className="missions-hint">{w('Aucun site accessible : un administrateur doit l’enregistrer.', 'لا يوجد موقع متاح: يجب على المسؤول تسجيله.', 'No accessible site: an administrator must add it.')}</small>}
-                {error('site_id')}
-              </Field>
-            )}
-            <Field label={w('Latitude (facultatif)', 'خط العرض (اختياري)', 'Latitude (optional)')}>
-              <input type="number" step="any" style={input} {...bind('latitude')} aria-invalid={!!shown('latitude')} />
-              {error('latitude')}
-            </Field>
-            <Field label={w('Longitude (facultatif)', 'خط الطول (اختياري)', 'Longitude (optional)')}>
-              <input type="number" step="any" style={input} {...bind('longitude')} aria-invalid={!!shown('longitude') || !!shown('latitude')} />
-              {error('longitude')}
+            <Field label={label(w('Unité concernée', 'الوحدة المعنية', 'Unit'), true)}>
+              <select style={input} {...bind('unit_id')} aria-invalid={!!shown('unit_id')}>
+                <option value="">—</option>
+                {unitChoices.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+              </select>
+              {error('unit_id')}
             </Field>
           </div>
         )}
 
         {step === 1 && (
           <>
-            <h3>{w('Personnel', 'الأفراد', 'Personnel')}</h3>
-            <div className="missions-grid">
-              <Field label={label(w('Unité concernée', 'الوحدة المعنية', 'Unit'), true)}>
-                <select style={input} {...bind('unit_id')} aria-invalid={!!shown('unit_id')}>
-                  <option value="">—</option>
-                  {unitChoices.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-                </select>
-                {error('unit_id')}
-              </Field>
-              <Field label={label(w('Chef de mission', 'رئيس المهمة', 'Mission leader'), true)}>
-                <input style={input} {...bind('chief')} maxLength={100} placeholder={w('Grade, nom et prénom', 'الرتبة، الاسم الكامل', 'Rank and full name')} aria-invalid={!!shown('chief')} />
-                {error('chief')}
-              </Field>
-              <Field label={label(w('Effectif prévu', 'العدد المتوقع', 'Planned staff'), true)}>
-                <input type="number" min={1} max={2000} step={1} style={input} {...bind('staff')} aria-invalid={!!shown('staff')} />
-                {error('staff')}
-              </Field>
-            </div>
             <h3>{w('Position sur la carte', 'الموقع على الخريطة', 'Position on the map')}</h3>
             <p className="missions-hint">{w('Cliquez sur la carte pour choisir la position. Pour ajouter un grade ou un véhicule, choisissez-le dans la palette puis cliquez à sa place, ou glissez-le sur la carte. Les outils « Zones » entourent un secteur : une seule zone par mission, un nouveau tracé la remplace.', 'انقر على الخريطة لاختيار الموقع. لإضافة عون أو مركبة، اخترها من اللوحة ثم انقر على مكانها، أو اسحبها إلى الخريطة. أدوات «Zones» تحيط بمنطقة: منطقة واحدة لكل مهمة، والرسم الجديد يعوضها.', 'Click the map to choose the position. To add an agent or a vehicle, pick it in the palette then click its place, or drag it onto the map. The “Zones” tools outline an area: one zone per mission, a new drawing replaces it.')}</p>
             <PositionMap
@@ -417,6 +315,22 @@ export default function MissionFormPage() {
                 set('longitude', lng)
               }}
             />
+            {data.latitude !== '' && data.longitude !== '' && (
+              <p className="missions-file">
+                <MapPin size={13} /> {w('Position enregistrée avec la mission', 'الموقع محفوظ مع المهمة', 'Position saved with the mission')}
+                <button
+                  type="button"
+                  style={btnGhost}
+                  onClick={() => {
+                    set('latitude', '')
+                    set('longitude', '')
+                  }}
+                >
+                  <X size={12} /> {w('Retirer la position', 'حذف الموقع', 'Remove position')}
+                </button>
+              </p>
+            )}
+            {error('latitude')}
             {error('elements')}
             {error('zone')}
           </>
@@ -432,53 +346,10 @@ export default function MissionFormPage() {
               <input type="datetime-local" style={input} min={data.start_at || (id ? undefined : minStart)} {...bind('end_at')} aria-invalid={!!shown('end_at')} />
               {error('end_at')}
             </Field>
-          </div>
-        )}
-
-        {step === 3 && (
-          <>
-            <h3>{w('Véhicules', 'المركبات', 'Vehicles')}</h3>
-            <div className="missions-grid missions-vehicles">
-              {refs.vehicleTypes.map((v) => (
-                <Field key={v.value} label={v.label}>
-                  <input
-                    type="number"
-                    min={0}
-                    max={50}
-                    step={1}
-                    style={input}
-                    value={data.vehicles[v.value] ?? ''}
-                    placeholder="0"
-                    onChange={(e) => set('vehicles', { ...data.vehicles, [v.value]: e.target.value })}
-                    {...inputFocus}
-                  />
-                </Field>
-              ))}
-            </div>
-            {error('vehicles')}
-            <h3>{w('Matériel et équipements', 'العتاد والتجهيزات', 'Equipment')}</h3>
-            <div className="missions-checks">
-              {withCurrentAll(refs.catalog.map((c) => c.name), data.equipment).map((item) => (
-                <label key={item}>
-                  <input
-                    type="checkbox"
-                    checked={data.equipment.includes(item)}
-                    onChange={(e) =>
-                      set('equipment', e.target.checked ? [...data.equipment, item] : data.equipment.filter((x) => x !== item))
-                    }
-                  />
-                  {item}
-                </label>
-              ))}
-            </div>
-            <Field label={w('Autres équipements', 'تجهيزات أخرى', 'Other equipment')}>
-              <input style={input} {...bind('equipment_other')} maxLength={200} />
+            <Field label={label(w("Référence de l'ordre de mission", 'مرجع أمر المهمة', 'Mission order reference'), true)}>
+              <input style={input} {...bind('order_ref')} placeholder="OM-2027/0123" maxLength={40} aria-invalid={!!shown('order_ref')} />
+              {error('order_ref')}
             </Field>
-          </>
-        )}
-
-        {step === 4 && (
-          <div className="missions-grid">
             <Field label={label(w('Ordre de mission (PDF, JPG ou PNG)', 'أمر المهمة (PDF أو JPG أو PNG)', 'Mission order (PDF, JPG or PNG)'), true)}>
               <input type="file" accept={FILES} style={input} onChange={(e) => e.target.files[0] && set('order_file', e.target.files[0])} aria-invalid={!!shown('order_file')} />
               {data.order_file && (
@@ -509,8 +380,8 @@ export default function MissionFormPage() {
               ))}
               {error('attachments')}
             </Field>
-            <Field label={w('Observations', 'ملاحظات', 'Notes')}>
-              <textarea style={input} rows={4} {...bind('notes')} maxLength={1000} />
+            <Field label={w('Observations (facultatif)', 'ملاحظات (اختياري)', 'Notes (optional)')}>
+              <textarea style={input} rows={3} {...bind('notes')} maxLength={1000} />
               <small className="missions-hint">{data.notes.length}/1000</small>
               {error('notes')}
             </Field>

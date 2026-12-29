@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import landUrl from './data/land.geojson?url'
 import riversUrl from './data/rivers.geojson?url'
 import communesUrl from './data/communes.geojson?url'
+import { createArcsLayer } from './unites/arcs3d'
 import * as ml from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import provinces from '../geo/data/provinces.json'
@@ -302,10 +303,12 @@ export default function WorldMap(props) {
       m.on('style.load', () => {
         if (!active) return
         m.touchZoomRotate.disableRotation()
-        // Calques opérationnels : zones des missions et tracé de mesure.
+        // Calques opérationnels : zones des missions, liaisons avec leur unité et tracé de mesure.
         m.addSource('gm-zones', source(empty))
         m.addLayer({ id: 'gm-zones-fill', type: 'fill', source: 'gm-zones', paint: { 'fill-color': ['get', 'couleur'], 'fill-opacity': ['get', 'opacite'] } })
         m.addLayer({ id: 'gm-zones-line', type: 'line', source: 'gm-zones', paint: { 'line-color': ['get', 'couleur'], 'line-width': ['get', 'trait'] } })
+        m.addSource('gm-liaisons', source(empty))
+        m.addLayer({ id: 'gm-liaisons', type: 'line', source: 'gm-liaisons', layout: { 'line-cap': 'butt' }, paint: { 'line-color': ['get', 'couleur'], 'line-opacity': ['get', 'opacite'], 'line-width': ['get', 'trait'], 'line-dasharray': [3, 2] } })
         m.addSource('gm-measure', source(empty))
         m.addLayer({ id: 'gm-measure-line', type: 'line', source: 'gm-measure', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': '#ffffff', 'line-width': 2.5, 'line-dasharray': [2, 1.5] } })
         m.addLayer({ id: 'gm-measure-dots', type: 'circle', source: 'gm-measure', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 5, 'circle-color': '#1f5a3d', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } })
@@ -420,7 +423,7 @@ export default function WorldMap(props) {
       map.off('move', showHeight)
     }
   }, [map])
-  const { base, places, layers, fly, pin, quakes, markers, zones, measure, tilt, popup, elements } = props
+  const { base, places, layers, fly, pin, quakes, markers, zones, liaisons, measure, tilt, popup, elements } = props
   const googleCredit = useGoogleBase(map, base === 'google', () => {
     notify('Google Maps')
     props.onBaseError()
@@ -507,6 +510,16 @@ export default function WorldMap(props) {
           ? 0
           : (fly.duration ?? 1500),
     })
+    if (!fly.pitch) return
+    // Le relief chargé pendant l'approche peut relever la caméra, qui s'arrête alors trop loin
+    // pour montrer les éléments 3D : une fois au-dessus du lieu, l'approche est terminée.
+    const terminer = () => {
+      const { lng, lat } = map.getCenter()
+      const surPlace = Math.abs(lng - fly.center[0]) + Math.abs(lat - fly.center[1]) < 1e-5 // non interrompue
+      if (surPlace && map.getZoom() < fly.zoom - 0.1) map.easeTo({ ...fly, duration: 600 })
+    }
+    map.once('moveend', terminer)
+    return () => map.off('moveend', terminer)
   }, [map, fly])
   useEffect(() => {
     if (!map || !pin) return
@@ -583,6 +596,26 @@ export default function WorldMap(props) {
   useEffect(() => {
     map?.getSource('gm-zones')?.setData(zones || empty)
   }, [map, zones])
+  useEffect(() => {
+    map?.getSource('gm-liaisons')?.setData(liaisons || empty)
+  }, [map, liaisons])
+  // En vue 3D, les liaisons s'élèvent en arc au-dessus du relief.
+  const arcs = useRef(null)
+  useEffect(() => {
+    if (!map || !tilt) return
+    arcs.current = createArcsLayer()
+    map.addLayer(arcs.current)
+    map.setLayoutProperty('gm-liaisons', 'visibility', 'none')
+    return () => {
+      arcs.current = null
+      if (!map.style) return // carte déjà retirée
+      map.removeLayer('gm-liaisons-3d')
+      map.setLayoutProperty('gm-liaisons', 'visibility', 'visible')
+    }
+  }, [map, tilt])
+  useEffect(() => {
+    arcs.current?.setLiaisons(liaisons || empty)
+  }, [map, tilt, liaisons])
   useEffect(() => {
     const pts = measure || []
     map?.getSource('gm-measure')?.setData({

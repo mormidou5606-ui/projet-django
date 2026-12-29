@@ -1,7 +1,8 @@
 from datetime import datetime, time, timedelta
 
 from django.contrib.gis.geos import Point
-from django.db.models import Count, Prefetch
+from django.db.models import Count, IntegerField, OuterRef, Prefetch, Subquery
+from django.db.models.functions import Coalesce
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -18,11 +19,11 @@ from teams.models import RescueTeam
 
 from . import serializers as s
 from .models import (
+    AffectationAgent,
     ArticleMateriel,
     Fonction,
     Grade,
     Mission,
-    SiteProtege,
     TypeMission,
 )
 from .models.execution import EvenementMission, Transition
@@ -33,6 +34,18 @@ from .services.droits import Droits
 
 ELEMENTS = ("elements__grade", "elements__type_vehicule")
 LISTE = ("type", "structure", "commune__province__region", "compte_rendu")
+# Nombre d'agents affectés, sans leur identité.
+AFFECTES = Coalesce(
+    Subquery(
+        AffectationAgent.objects.filter(mission=OuterRef("pk"))
+        .order_by()
+        .values("mission")
+        .annotate(n=Count("pk"))
+        .values("n"),
+        output_field=IntegerField(),
+    ),
+    0,
+)
 
 
 class DroitsMixin:
@@ -72,10 +85,11 @@ class MissionViewSet(DroitsMixin, viewsets.GenericViewSet):
         missions = self.droits.missions("exporter" if self.action == "exporter" else None)
         if self.action in ("list", "statistiques", "exporter"):
             missions = missions.defer("commune__contour").select_related(*LISTE)
-            return missions.prefetch_related(*ELEMENTS) if self.action == "list" else missions
+            if self.action != "list":
+                return missions
+            return missions.annotate(affectes=AFFECTES).prefetch_related(*ELEMENTS)
         return missions.select_related(
             *LISTE,
-            "site",
             "consultation_ministre",
             "compte_rendu__soumis_par",
             "compte_rendu__revu_par",
@@ -196,8 +210,9 @@ class MissionViewSet(DroitsMixin, viewsets.GenericViewSet):
         )
         return Response(
             {
-                "types": TypeMission.objects.filter(actif=True).values(
-                    "code", "libelle", "libelle_court", "exige_site", "base_a_confirmer"
+                # Les types retirés servent encore à afficher et à filtrer les anciennes missions.
+                "types": TypeMission.objects.values(
+                    "code", "libelle", "libelle_court", "base_a_confirmer", "actif"
                 ),
                 "vehicle_types": affectations.parc(self.droits),
                 "grades": [
@@ -357,17 +372,3 @@ class VehiculeViewSet(RessourceViewSet):
 
     def get_queryset(self):
         return affectations.vehicules_visibles(self.droits).filter(actif=True)
-
-
-class SiteViewSet(RessourceViewSet):
-    """Liste sensible (art. 24) : commandements et inspection."""
-
-    serializer_class = s.SiteSerializer
-    search_fields = ["nom"]
-
-    def get_queryset(self):
-        structures = self.droits.structures("sensible")
-        if structures is not None and not structures:
-            raise PermissionDenied("Liste réservée aux commandements et à l'inspection.")
-        sites = SiteProtege.objects.filter(actif=True).select_related("commune")
-        return sites.defer("commune__contour")

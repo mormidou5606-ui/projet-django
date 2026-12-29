@@ -60,7 +60,6 @@ export function missionFromApi(m) {
     started_at: local(m.started_at),
     location: m.place,
     unit_id: text(m.unit_id),
-    site_id: text(m.site_id),
     delegate: text(m.delegate),
     authorization_ref: text(m.authorization_ref),
     latitude: m.latitude ?? '',
@@ -101,7 +100,6 @@ const WRITERS = {
   fondement_emploi: text,
   authorization_ref: text,
   delegate: (v) => v || null,
-  site_id: numberOrNull,
   confidentialite: text,
   province: text,
   commune: text,
@@ -126,8 +124,11 @@ const PAIRS = [
   ['latitude', 'longitude'],
 ]
 
+// Un champ absent du formulaire n'est jamais envoyé : le serveur garde sa valeur.
+const writable = (data) => Object.keys(WRITERS).filter((k) => k in data)
+
 export function changedFields(before, after) {
-  const changed = new Set(Object.keys(WRITERS).filter((k) => JSON.stringify(WRITERS[k](before[k])) !== JSON.stringify(WRITERS[k](after[k]))))
+  const changed = new Set(writable(after).filter((k) => JSON.stringify(WRITERS[k](before[k])) !== JSON.stringify(WRITERS[k](after[k]))))
   for (const pair of PAIRS) if (pair.some((k) => changed.has(k))) pair.forEach((k) => changed.add(k))
   return [...changed]
 }
@@ -147,7 +148,7 @@ export const getMission = (id) =>
 export async function loadReferentials() {
   const r = await call('get', 'referentiels/')
   return {
-    types: r.types.map((t) => ({ value: t.code, label: t.libelle, short: t.libelle_court, needsSite: t.exige_site })),
+    types: r.types.map((t) => ({ value: t.code, label: t.libelle, short: t.libelle_court, active: t.actif })),
     vehicleTypes: r.vehicle_types.map((t) => ({ value: t.code, label: t.libelle, modele: t.modele, total: t.total, disponibles: t.disponibles })),
     grades: r.grades || [],
     generiques: r.modeles_generiques || [],
@@ -161,7 +162,6 @@ export async function loadReferentials() {
 }
 export const listAgents = () => pages('agents/')
 export const listVehicles = () => pages('vehicules/')
-export const listSites = () => pages('sites/')
 export const loadAvailability = (id) => call('get', `${id}/disponibilites/`)
 
 // --- Documents -------------------------------------------------------------
@@ -197,7 +197,7 @@ export const documentPath = (doc) => doc.url.replace(/^\/api/, '')
 // --- Écriture --------------------------------------------------------------
 // La mission est créée avant l'envoi des fichiers : `warning` signale un envoi manqué.
 export async function createMission(data) {
-  const created = await mission('post', '', payload(data, Object.keys(WRITERS)))
+  const created = await mission('post', '', payload(data, writable(data)))
   if (!created) throw new Error('Mission enregistrée hors de votre périmètre.')
   try {
     await syncMissionDocuments(created.id, { order_file: null, attachments: [] }, data)
@@ -275,6 +275,37 @@ export const vehicleStatus = (v, m) => (v.etat !== 'disponible' ? v.etat : m.sta
 
 // Position saisie sur la mission ({ lat, lng }), ou null.
 export const missionPosition = (m) => (m.latitude === '' || m.longitude === '' ? null : { lat: m.latitude, lng: m.longitude })
+
+// Place du repère sur la carte : au centre de la zone s'il y en a une, sinon à la position saisie.
+export const missionMarker = (m) => (m.zone.length > 2 ? centreZone(m.zone) : missionPosition(m))
+
+// Centre de gravité de la zone. S'il tombe dehors (zone en croissant), milieu de la plus large partie à sa hauteur.
+function centreZone(zone) {
+  const [x0, y0] = zone[0] // calcul autour d'un point proche : les coordonnées gardent leur précision
+  const cotes = zone.map(([x, y], i) => {
+    const [x2, y2] = zone[(i + 1) % zone.length]
+    return [x - x0, y - y0, x2 - x0, y2 - y0]
+  })
+  let [aire, sx, sy] = [0, 0, 0]
+  for (const [x, y, x2, y2] of cotes) {
+    const c = x * y2 - x2 * y
+    aire += c
+    sx += (x + x2) * c
+    sy += (y + y2) * c
+  }
+  if (!aire) return { lat: y0, lng: x0 }
+  let [x, y] = [sx / (3 * aire), sy / (3 * aire)]
+  const bords = cotes
+    .filter(([, a, , b]) => a > y !== b > y)
+    .map(([ax, ay, bx, by]) => ax + ((y - ay) / (by - ay)) * (bx - ax))
+    .sort((a, b) => a - b)
+  const parties = bords.flatMap((b, i) => (i % 2 ? [[bords[i - 1], b]] : []))
+  if (parties.length && !parties.some(([a, b]) => x >= a && x <= b)) {
+    const [a, b] = parties.reduce((large, p) => (p[1] - p[0] > large[1] - large[0] ? p : large))
+    x = (a + b) / 2
+  }
+  return { lat: y0 + y, lng: x0 + x }
+}
 
 // Paramètres de l'export : les mêmes filtres que la liste affichée.
 export const exportParams = ({ term, type, status, unit, from, to }, group, sortie) =>

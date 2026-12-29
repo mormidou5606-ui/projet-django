@@ -248,25 +248,6 @@ meter {
 .eg-panel > a {
   color: var(--signal);
 }
-.eg-weather.wx {
-  display: block;
-  height: auto;
-  min-height: 0;
-  margin-top: 8px;
-}
-.eg-weather .wx-local {
-  padding: 10px;
-  display: block;
-  overflow: visible;
-}
-.eg-weather button {
-  padding: 6px;
-}
-.eg-weather select {
-  background: #142941;
-  max-width: 100%;
-  width: 100%;
-}
 .earth option {
   background: #101f34;
 }
@@ -522,21 +503,6 @@ body:has(.eg-full) .app-main {
 body:has(.eg-full) {
   overflow: hidden;
 }
-.eg-panel .wx-curve svg {
-  max-height: 100px;
-}
-.eg-panel .wx-curve input {
-  cursor: pointer;
-}
-.eg-panel .wx-local h4 {
-  font-size: 12px;
-}
-.earth .eg-weather .wx-brief form input {
-  width: 100%;
-}
-.earth .eg-weather .wx-brief section {
-  font-size: 12px;
-}
 .earth .eg-panel .eg-analysis a {
   margin: 6px 5px;
 }
@@ -604,9 +570,6 @@ body:has(.eg-full) {
 .earth .eg-time > div:first-child {
   justify-content: start;
 }
-.eg-time .wx-clock {
-  margin-inline-start: auto;
-}
 .eg-time .eg-readout strong {
   font-size: 12px;
 }
@@ -646,9 +609,6 @@ body:has(.eg-full) {
   }
   .earth .eg-readout select {
     width: 68px;
-  }
-  .earth .eg-time .wx-clock {
-    font-size: 9px;
   }
   .earth .eg-panel {
     max-height: calc(100% - 330px);
